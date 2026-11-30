@@ -580,6 +580,7 @@ export type Database = {
       };
       tasks: {
         Row: {
+          assignees_updated_at: string;
           category_id: string;
           completed_at: string | null;
           created_at: string;
@@ -597,6 +598,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          assignees_updated_at?: string;
           category_id: string;
           completed_at?: string | null;
           created_at?: string;
@@ -614,6 +616,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          assignees_updated_at?: string;
           category_id?: string;
           completed_at?: string | null;
           created_at?: string;
