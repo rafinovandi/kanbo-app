@@ -18,10 +18,18 @@ export type BoardTask = {
   position: number;
   createdBy: string | null;
   assignees: MemberPreview[];
+  updatedAt: string;
+  assigneesUpdatedAt: string;
 };
 
 export type BoardData = {
-  project: { id: string; name: string; description: string; color: ProjectColor; ownerId: string };
+  project: {
+    id: string;
+    name: string;
+    description: string;
+    color: ProjectColor;
+    ownerId: string;
+  };
   categories: BoardCategory[];
   tasks: BoardTask[];
 };
