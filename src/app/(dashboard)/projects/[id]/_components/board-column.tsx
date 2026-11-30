@@ -3,7 +3,7 @@
 import { CollisionPriority } from "@dnd-kit/abstract";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Add } from "iconsax-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import GripIcon from "@/components/common/grip-icon";
 import { Button } from "@/components/ui/button";
@@ -52,11 +52,24 @@ export default function BoardColumn({
     plugins: BOARD_SORTABLE_PLUGINS,
   });
   const [editOpen, setEditOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [listHeight, setListHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setListHeight(entry.borderBoxSize[0].blockSize),
+    );
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section
       ref={ref}
       aria-label={category.name}
+      data-column-id={category.id}
       className="kb-column group/column flex w-[300px] flex-none snap-start flex-col gap-2.5 rounded-[20px] bg-kb-surface p-2.5"
     >
       <div className="flex min-h-8 items-center gap-2 pl-1.5">
@@ -115,31 +128,39 @@ export default function BoardColumn({
         </div>
       </div>
 
+      {/* The list's height eases to its new size in step with the sortable slide, so the column never jumps. */}
       <div
-        className={cn(
-          "flex min-h-12 flex-col gap-2.5 rounded-2xl",
-          isDropTarget && tasks.length === 0 && "bg-kb-gray-tint",
-        )}
+        style={{ height: listHeight }}
+        className="-m-1.5 overflow-clip transition-[height] duration-250 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none"
       >
-        {tasks.map((task, taskIndex) => (
-          <BoardCard
-            key={task.id}
-            index={taskIndex}
-            project={project}
-            task={task}
-            category={category}
-            categories={categories}
-            canDrag={canDrag}
-            isAdmin={isAdmin}
-            onMove={onMove}
-            onDelete={onDelete}
-          />
-        ))}
-        {tasks.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-kb-line px-4 py-6 text-center text-[13px] text-muted-foreground">
-            {filtered ? "No tasks match" : "No tasks here yet"}
+        <div ref={listRef} className="p-1.5">
+          <div
+            className={cn(
+              "flex min-h-12 flex-col gap-2.5 rounded-2xl",
+              isDropTarget && tasks.length === 0 && "bg-kb-gray-tint",
+            )}
+          >
+            {tasks.map((task, taskIndex) => (
+              <BoardCard
+                key={task.id}
+                index={taskIndex}
+                project={project}
+                task={task}
+                category={category}
+                categories={categories}
+                canDrag={canDrag}
+                isAdmin={isAdmin}
+                onMove={onMove}
+                onDelete={onDelete}
+              />
+            ))}
+            {tasks.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-kb-line px-4 py-6 text-center text-[13px] text-muted-foreground">
+                {filtered ? "No tasks match" : "No tasks here yet"}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       <TaskDialog project={project} category={category} categories={categories}>

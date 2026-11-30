@@ -57,7 +57,7 @@ export default function BoardCard({
         ref={ref}
         onClick={() => setDetailOpen(true)}
         className={cn(
-          "touch-manipulation rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          "kb-board-card touch-manipulation rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           canDrag && "cursor-grab",
         )}
       >

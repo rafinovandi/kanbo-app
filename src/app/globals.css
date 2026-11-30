@@ -713,6 +713,12 @@ html:not(.dark)[data-surface="filled"] [data-slot="card"] {
   --kb-card-bg: var(--kb-fill-raised);
 }
 
+/* While a card is dragged, dnd-kit leaves a hidden copy in the slot it will land in; show it as a faded ghost. */
+.kb-column .kb-board-card[data-dnd-placeholder] {
+  visibility: visible;
+  opacity: 0.4;
+}
+
 /* Landing page motion (off for prefers-reduced-motion). The first screen eases in when the page opens (.kb-enter, and
    .kb-enter-words for text). Further down, each .kb-reveal block slides up and each .kb-words text sharpens word by word
    the first time it scrolls into view; RevealObserver adds .is-in once, so nothing replays on the way back. */
