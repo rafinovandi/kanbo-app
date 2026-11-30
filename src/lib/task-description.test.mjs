@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   bulletize,
+  editorRanges,
   continueList,
   indentEmptyItem,
   parseDescription,
@@ -124,4 +125,46 @@ test("parseDescription tells where a text block starts", () => {
   const blocks = parseDescription(source);
   assert.equal(source.slice(blocks[0].start, blocks[0].start + 5), "intro");
   assert.equal(source.slice(blocks[2].start), "end");
+});
+
+test("parseDescription accepts a file name after the fence", () => {
+  const blocks = parseDescription("```app.js\nconst a = 1;\n```");
+  assert.deepEqual(blocks, [
+    { type: "code", lang: "app.js", code: "const a = 1;" },
+  ]);
+});
+
+test("editorRanges hides inline markers and styles the text between them", () => {
+  const doc = "a **b** *c* ~~d~~ `e`";
+  const { hidden, styled } = editorRanges(doc);
+  assert.deepEqual(
+    hidden.map(([from, to]) => doc.slice(from, to)),
+    ["**", "**", "*", "*", "~~", "~~", "`", "`"],
+  );
+  assert.deepEqual(
+    styled.map(({ from, to, style }) => `${style}:${doc.slice(from, to)}`),
+    ["bold:b", "italic:c", "strike:d", "code:e"],
+  );
+});
+
+test("editorRanges handles nesting, line markers and code fences", () => {
+  const doc = "# ***x***\n- item\n```js\n**not bold**\n```";
+  const { hidden, styled } = editorRanges(doc);
+  assert.deepEqual(
+    hidden.map(([from]) => from).sort((a, b) => a - b),
+    [2, 4, 6, 7],
+  );
+  assert.deepEqual(
+    styled.map(({ from, to, style }) => `${style}:${doc.slice(from, to)}`),
+    [
+      "dim:# ",
+      "heading:***x***",
+      "italic:x",
+      "bold:*x*",
+      "dim:- ",
+      "muted:```js",
+      "muted:**not bold**",
+      "muted:```",
+    ],
+  );
 });

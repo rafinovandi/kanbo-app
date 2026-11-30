@@ -2,35 +2,23 @@
 
 import { Code1 } from "iconsax-react";
 import {
-  Fragment,
-  useLayoutEffect,
-  useRef,
+  useId,
   useState,
-  type ClipboardEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
 
 import DescriptionCodeBlock from "@/components/common/description-code-block";
+import DescriptionEditor from "@/components/common/description-editor";
 import DescriptionFormatToolbar from "@/components/common/description-format-toolbar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import useDescriptionEditing from "@/hooks/use-description-editing";
 import {
-  detectLanguage,
-  getTextareaCaretPosition,
-  bulletize,
-  continueList,
-  hasInlineMarker,
-  indentEmptyItem,
-  insertCodeBlock,
-  looksLikeCode,
   parseDescription,
   parseInline,
   parseLines,
   toBlockOffset,
-  toggleInlineMarker,
-  type InlineMarker,
   type InlineToken,
 } from "@/lib/task-description";
 import { cn } from "@/lib/utils";
@@ -39,8 +27,6 @@ import { TASK_LIMITS } from "@/validations/task";
 const PLACEHOLDER = "Type a description here…";
 const TEXT_CLASS = "text-sm leading-[1.7] text-kb-text-2";
 const HEADING_CLASS = ["text-xl", "text-base"];
-const TOOLBAR_HALF_WIDTH = 60;
-const SHORTCUTS: Record<string, InlineMarker> = { b: "**", i: "*", x: "~~" };
 
 function renderInline(tokens: InlineToken[]): ReactNode[] {
   return tokens.map((token, index) => {
@@ -141,89 +127,6 @@ function renderText(text: string): ReactNode[] {
   });
 }
 
-// Markers stay in the text while editing (only dimmed) and nothing changes the width of a letter, so the visible text
-// lines up with the transparent textarea on top of it. Bold is a thin stroke, inline code a tinted background.
-const MARKER_CLASS = "text-kb-placeholder";
-const INLINE_MARKS = { bold: "**", italic: "*", strike: "~~" } as const;
-
-function renderPreviewInline(tokens: InlineToken[]): ReactNode[] {
-  return tokens.map((token, index) => {
-    if (token.type === "text") return token.text;
-    if (token.type === "code") {
-      return (
-        <Fragment key={index}>
-          <span className={MARKER_CLASS}>`</span>
-          <span className="rounded-[4px] bg-kb-gray-tint text-foreground dark:bg-kb-line">
-            {token.text}
-          </span>
-          <span className={MARKER_CLASS}>`</span>
-        </Fragment>
-      );
-    }
-    const mark = (
-      <span className={MARKER_CLASS}>{INLINE_MARKS[token.type]}</span>
-    );
-    const className =
-      token.type === "bold"
-        ? "text-foreground [-webkit-text-stroke:0.5px]"
-        : token.type === "italic"
-          ? "italic"
-          : "line-through";
-    return (
-      <Fragment key={index}>
-        {mark}
-        <span className={className}>{renderPreviewInline(token.children)}</span>
-        {mark}
-      </Fragment>
-    );
-  });
-}
-
-function renderPreview(value: string): ReactNode[] {
-  const source = value.split("\n");
-  let inFence = false;
-  return parseLines(value).map((line, index) => {
-    const raw = source[index];
-    const fence = raw.startsWith("```");
-    const code = inFence || fence;
-    if (fence && !/^```[^`\n]+```\s*$/.test(raw)) inFence = !inFence;
-
-    let content: ReactNode;
-    if (code) content = <span className="text-muted-foreground">{raw}</span>;
-    else if (line.type === "heading")
-      content = (
-        <>
-          <span className={MARKER_CLASS}>{line.marker}</span>
-          <span className="text-foreground [-webkit-text-stroke:0.5px]">
-            {renderPreviewInline(parseInline(line.text))}
-          </span>
-        </>
-      );
-    else if (line.type === "item")
-      content = (
-        <>
-          <span className={MARKER_CLASS}>{line.marker}</span>
-          {renderPreviewInline(parseInline(line.text))}
-        </>
-      );
-    else if (line.type === "description")
-      content = (
-        <span className="text-muted-foreground">
-          {line.marker}
-          {renderPreviewInline(parseInline(line.text))}
-        </span>
-      );
-    else content = renderPreviewInline(parseInline(line.text));
-
-    return (
-      <Fragment key={index}>
-        {content}
-        {index < source.length - 1 ? "\n" : null}
-      </Fragment>
-    );
-  });
-}
-
 const FOCUS_CLASS =
   "rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -249,31 +152,13 @@ export default function TaskDescription({
 }) {
   const [editingByClick, setEditingByClick] = useState(false);
   const editing = !!alwaysEditing || editingByClick;
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const cursor = useRef<{ start: number; end: number } | null>(null);
-  const clickCaret = useRef<number | null>(null);
-  const [selection, setSelection] = useState<{
-    start: number;
-    end: number;
-    top: number;
-    left: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    if (cursor.current === null || !textareaRef.current) return;
-    textareaRef.current.setSelectionRange(
-      cursor.current.start,
-      cursor.current.end,
-    );
-    textareaRef.current.focus();
-    cursor.current = null;
-  }, [value]);
-
-  // Focus without scrolling: the browser would scroll to the top of a long textarea, away from where you clicked.
-  useLayoutEffect(() => {
-    if (editingByClick && !alwaysEditing)
-      textareaRef.current?.focus({ preventScroll: true });
-  }, [editingByClick, alwaysEditing]);
+  const labelId = useId();
+  const { viewRef, areaRef, handlers, toolbar, format, addCodeBlock, startAt } =
+    useDescriptionEditing({
+      value,
+      onChange,
+      focusOnStart: editingByClick && !alwaysEditing,
+    });
 
   const edit = () => {
     setEditingByClick(true);
@@ -283,99 +168,6 @@ export default function TaskDescription({
   const editAtEnd = () => {
     if (value && !value.endsWith("\n")) onChange(`${value}\n\n`);
     edit();
-  };
-
-  const apply = (next: { value: string; cursor: number }) => {
-    cursor.current = { start: next.cursor, end: next.cursor };
-    onChange(next.value);
-  };
-
-  const trackSelection = () => {
-    const textarea = textareaRef.current;
-    if (!textarea || textarea.selectionStart === textarea.selectionEnd)
-      return setSelection(null);
-    const { selectionStart: start, selectionEnd: end } = textarea;
-    const from = getTextareaCaretPosition(textarea, start);
-    const to = getTextareaCaretPosition(textarea, end);
-    const middle = from.top === to.top ? (from.left + to.left) / 2 : from.left;
-    const left = Math.min(
-      Math.max(middle, TOOLBAR_HALF_WIDTH),
-      Math.max(textarea.clientWidth - TOOLBAR_HALF_WIDTH, TOOLBAR_HALF_WIDTH),
-    );
-    setSelection({ start, end, top: from.top - 44, left });
-  };
-
-  const format = (marker: InlineMarker) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const next = toggleInlineMarker(
-      value,
-      textarea.selectionStart,
-      textarea.selectionEnd,
-      marker,
-    );
-    cursor.current = { start: next.start, end: next.end };
-    onChange(next.value);
-    requestAnimationFrame(trackSelection);
-  };
-
-  const addCodeBlock = () => {
-    const { selectionStart, selectionEnd } = textareaRef.current ?? {
-      selectionStart: value.length,
-      selectionEnd: value.length,
-    };
-    apply(insertCodeBlock(value, selectionStart, selectionEnd));
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) return;
-    const { selectionStart, selectionEnd } = event.currentTarget;
-    if (
-      selectionStart === selectionEnd &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey
-    ) {
-      const next =
-        event.key === "Enter"
-          ? continueList(value, selectionStart, event.shiftKey)
-          : event.key === "Tab" && !event.shiftKey
-            ? indentEmptyItem(value, selectionStart)
-            : null;
-      if (next) {
-        event.preventDefault();
-        apply(next);
-        return;
-      }
-    }
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    const marker = SHORTCUTS[event.key.toLowerCase()];
-    if (
-      !marker ||
-      (marker === "~~" && !event.shiftKey) ||
-      (marker !== "~~" && event.shiftKey)
-    )
-      return;
-    event.preventDefault();
-    format(marker);
-  };
-
-  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const pasted = event.clipboardData.getData("text");
-    if (!looksLikeCode(pasted)) return;
-    event.preventDefault();
-    const code = pasted.replace(/\n+$/, "");
-    const { selectionStart, selectionEnd } = event.currentTarget;
-    const merged =
-      value.slice(0, selectionStart) + code + value.slice(selectionEnd);
-    apply(
-      insertCodeBlock(
-        merged,
-        selectionStart,
-        selectionStart + code.length,
-        detectLanguage(pasted),
-      ),
-    );
   };
 
   const editAtClick = (
@@ -391,13 +183,14 @@ export default function TaskDescription({
       const range = document.createRange();
       range.setStart(line, 0);
       range.setEnd(point.node, point.offset);
-      clickCaret.current =
+      startAt(
         block.start +
-        toBlockOffset(
-          block.text,
-          Number(line.dataset.line),
-          range.toString().length,
-        );
+          toBlockOffset(
+            block.text,
+            Number(line.dataset.line),
+            range.toString().length,
+          ),
+      );
     }
     edit();
   };
@@ -414,7 +207,7 @@ export default function TaskDescription({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex min-h-8 items-center gap-2">
-        <label htmlFor="task-description" className="text-[15px] font-semibold">
+        <label id={labelId} className="text-[15px] font-semibold">
           Description
         </label>
         {editing && (
@@ -436,74 +229,24 @@ export default function TaskDescription({
         )}
       </div>
 
-      <div className="relative min-h-[120px]">
-        {editing && selection && (
-          <DescriptionFormatToolbar
-            top={selection.top}
-            left={selection.left}
-            active={{
-              "**": hasInlineMarker(
-                value,
-                selection.start,
-                selection.end,
-                "**",
-              ),
-              "*": hasInlineMarker(value, selection.start, selection.end, "*"),
-              "~~": hasInlineMarker(
-                value,
-                selection.start,
-                selection.end,
-                "~~",
-              ),
-            }}
-            onFormat={format}
-          />
+      <div ref={areaRef} className="relative min-h-[120px]">
+        {editing && toolbar && (
+          <DescriptionFormatToolbar {...toolbar} onFormat={format} />
         )}
         {editing ? (
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap [overflow-wrap:anywhere]",
-                TEXT_CLASS,
-              )}
-            >
-              {renderPreview(value)}
-            </div>
-            <Textarea
-              ref={textareaRef}
-              id="task-description"
-              name={name}
+          <>
+            <DescriptionEditor
               value={value}
-              onChange={(event) => {
-                const { value: typed, selectionStart } = event.target;
-                const bullet = bulletize(value, typed, selectionStart);
-                if (bullet) apply(bullet);
-                else onChange(typed);
-              }}
-              onPaste={onPaste}
-              onKeyDown={onKeyDown}
-              onSelect={trackSelection}
-              onBlur={() => setSelection(null)}
-              onFocus={(event) => {
-                if (!alwaysEditing) {
-                  const at = clickCaret.current ?? value.length;
-                  clickCaret.current = null;
-                  event.currentTarget.setSelectionRange(at, at);
-                }
-              }}
-              maxLength={TASK_LIMITS.description}
+              viewRef={viewRef}
+              handlers={handlers}
               placeholder={PLACEHOLDER}
-              aria-invalid={invalid}
-              className={cn(
-                "min-h-[120px] w-full min-w-0 rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent md:text-sm",
-                "[overflow-wrap:anywhere]",
-                "resize-none",
-                TEXT_CLASS,
-                "relative text-transparent caret-foreground",
-              )}
+              maxLength={TASK_LIMITS.description}
+              labelledBy={labelId}
+              invalid={invalid}
+              className={TEXT_CLASS}
             />
-          </div>
+            {name && <input type="hidden" name={name} value={value} />}
+          </>
         ) : blocks.length === 0 ? (
           <button
             type="button"
