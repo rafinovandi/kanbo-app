@@ -1,6 +1,14 @@
-# Kanbo
+<p align="center">
+  <img src="public/new-logo.png" alt="Kanbo logo" width="88" height="88">
+</p>
 
-Kanban task manager for small teams: projects with members, roles and admins, a board per project, task assignees, and a personal profile with an activity graph.
+<h1 align="center">Kanbo</h1>
+
+<p align="center">
+  Kanban task manager for small teams: projects with members, roles and admins, a board per project, task assignees, and a personal profile with an activity graph.
+</p>
+
+---
 
 > Status: **in development**. Sign in, projects and members, boards, tasks, profiles, and the agent integration (Telegram and MCP) are built. Request Access on the 403 page and email invites are not.
 
@@ -69,7 +77,7 @@ supabase/
 Every file in `supabase/migrations/` is applied, in filename order, to each Supabase project (the newest ones are security fixes, so do not stop early); a new project also needs one row in `private.app_config` (`supabase_host`, your project's host) or avatar uploads are rejected. After a schema change, regenerate the types:
 
 ```bash
-npx supabase gen types typescript --project-id <project-ref> > src/types/database.types.ts
+npx supabase gen types typescript --remote=<project-ref> --schema public > src/types/database.types.ts
 ```
 
 Never edit `src/types/database.types.ts` by hand.
