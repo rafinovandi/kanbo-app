@@ -409,55 +409,69 @@ export function indentEmptyItem(value: string, cursor: number): Edit | null {
   };
 }
 
-const MIRRORED_STYLES = [
-  "boxSizing",
-  "width",
-  "borderTopWidth",
-  "borderRightWidth",
-  "borderBottomWidth",
-  "borderLeftWidth",
-  "paddingTop",
-  "paddingRight",
-  "paddingBottom",
-  "paddingLeft",
-  "fontFamily",
-  "fontSize",
-  "fontWeight",
-  "fontStyle",
-  "letterSpacing",
-  "lineHeight",
-  "textTransform",
-  "wordSpacing",
-  "textIndent",
-  "tabSize",
-] as const;
+export type EditorStyle =
+  | "dim"
+  | "muted"
+  | "heading"
+  | "code"
+  | "bold"
+  | "italic"
+  | "strike";
+export type EditorRanges = {
+  hidden: [from: number, to: number][];
+  styled: { from: number; to: number; style: EditorStyle }[];
+};
 
-// Where character `index` of a textarea is, relative to the textarea's own box (measured with a hidden copy of it).
-export function getTextareaCaretPosition(
-  textarea: HTMLTextAreaElement,
-  index: number,
-) {
-  const mirror = document.createElement("div");
-  const style = getComputedStyle(textarea);
-  for (const property of MIRRORED_STYLES)
-    mirror.style[property] = style[property];
-  Object.assign(mirror.style, {
-    position: "absolute",
-    visibility: "hidden",
-    top: "0",
-    left: "-9999px",
-  });
-  mirror.style.whiteSpace = "pre-wrap";
-  mirror.style.overflowWrap = "anywhere";
-  mirror.textContent = textarea.value.slice(0, index);
-  const marker = document.createElement("span");
-  marker.textContent = textarea.value.slice(index) || ".";
-  mirror.appendChild(marker);
-  document.body.appendChild(mirror);
-  const position = {
-    top: marker.offsetTop - textarea.scrollTop,
-    left: marker.offsetLeft,
+const ONE_LINE_FENCE = /^```[^`\n]+```\s*$/;
+
+// What the description editor hides and styles, as offsets into `doc`. Inline markers (**, *, ~~ and backticks) are
+// hidden and the text between them styled, so formatted text reads as it will look while the text stays Markdown.
+// Line markers (#, -, 1.) stay visible but dimmed; item descriptions and code fences are muted.
+export function editorRanges(doc: string): EditorRanges {
+  const ranges: EditorRanges = { hidden: [], styled: [] };
+  const style = (from: number, to: number, kind: EditorStyle) => {
+    if (to > from) ranges.styled.push({ from, to, style: kind });
   };
-  document.body.removeChild(mirror);
-  return position;
+
+  const walk = (tokens: InlineToken[], start: number): number => {
+    let pos = start;
+    for (const token of tokens) {
+      if (token.type === "text") {
+        pos += token.text.length;
+        continue;
+      }
+      const mark = INLINE_MARK_LENGTH[token.type];
+      const inner = pos + mark;
+      const end =
+        token.type === "code"
+          ? inner + token.text.length
+          : walk(token.children, inner);
+      ranges.hidden.push([pos, inner], [end, end + mark]);
+      style(inner, end, token.type);
+      pos = end + mark;
+    }
+    return pos;
+  };
+
+  const source = doc.split("\n");
+  let offset = 0;
+  let inFence = false;
+  parseLines(doc).forEach((line, index) => {
+    const raw = source[index];
+    const from = offset;
+    const to = from + raw.length;
+    offset = to + 1;
+    const fence = raw.startsWith("```");
+    const code = inFence || fence;
+    if (fence && !ONE_LINE_FENCE.test(raw)) inFence = !inFence;
+    if (code) return style(from, to, "muted");
+
+    const textFrom = from + line.marker.length;
+    if (line.type === "heading" || line.type === "item")
+      style(from, textFrom, "dim");
+    if (line.type === "heading") style(textFrom, to, "heading");
+    if (line.type === "description") style(from, to, "muted");
+    walk(parseInline(line.text), textFrom);
+  });
+  return ranges;
 }
