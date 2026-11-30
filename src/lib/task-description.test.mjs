@@ -125,3 +125,10 @@ test("parseDescription tells where a text block starts", () => {
   assert.equal(source.slice(blocks[0].start, blocks[0].start + 5), "intro");
   assert.equal(source.slice(blocks[2].start), "end");
 });
+
+test("parseDescription accepts a file name after the fence", () => {
+  const blocks = parseDescription("```app.js\nconst a = 1;\n```");
+  assert.deepEqual(blocks, [
+    { type: "code", lang: "app.js", code: "const a = 1;" },
+  ]);
+});

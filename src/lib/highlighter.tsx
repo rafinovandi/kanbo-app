@@ -24,13 +24,18 @@ const languages = {
 }
 
 const aliases: Record<string, keyof typeof languages> = {
+  cjs: "javascript",
+  htm: "html",
   js: "javascript",
+  mjs: "javascript",
   md: "markdown",
   py: "python",
   sh: "bash",
   shell: "bash",
   shellscript: "bash",
   ts: "typescript",
+  cts: "typescript",
+  mts: "typescript",
   yml: "yaml",
   zsh: "bash",
 }
@@ -50,8 +55,10 @@ function getHighlighter() {
   return highlighter
 }
 
+// A language name, an alias, or a file name such as "app.js" (its extension).
 function getLanguage(language: string) {
-  const name = language.toLowerCase()
+  const lower = language.toLowerCase()
+  const name = lower.includes(".") ? lower.slice(lower.lastIndexOf(".") + 1) : lower
 
   if (name === "ansi") {
     return name

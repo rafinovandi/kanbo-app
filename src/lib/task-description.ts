@@ -2,9 +2,10 @@ export type DescriptionBlock =
   | { type: "text"; text: string; start: number }
   | { type: "code"; lang: string; code: string };
 
-const FENCE = /^```(\w*)[ \t]*\n([\s\S]*?)\n?```[ \t]*$|```([^`\n]+)```/gm;
+const FENCE = /^```([^\s`]*)[ \t]*\n([\s\S]*?)\n?```[ \t]*$|```([^`\n]+)```/gm;
 
-// Splits a description into paragraphs of text and code blocks: fenced (```lang … ```) or ```on one line```.
+// Splits a description into paragraphs of text and code blocks: fenced (```lang … ``` where lang may be a file name
+// such as app.js) or ```on one line```.
 export function parseDescription(source: string): DescriptionBlock[] {
   const blocks: DescriptionBlock[] = [];
   let last = 0;
