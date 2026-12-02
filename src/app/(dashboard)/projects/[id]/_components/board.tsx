@@ -18,7 +18,7 @@ import BoardHeader from "./board-header";
 import BoardToolbar from "./board-toolbar";
 
 // The Board of one project: header, toolbar and the columns. Dragging cards is off while a search is
-// active or the cards are sorted, because the order on screen is then not the saved one.
+// active, because the order on screen is then not the saved one.
 export default function Board({ projectId }: { projectId: string }) {
   const me = useAuthStore((state) => state.profile);
   const debounce = useDebounce();
@@ -70,7 +70,7 @@ export default function Board({ projectId }: { projectId: string }) {
         project={data.project}
         categories={data.categories}
         tasks={data.tasks}
-        canDrag={!search && boardView.view.sort === "manual"}
+        canDrag={!search}
         isAdmin={isAdmin}
         view={boardView.view}
         meId={me.id}
