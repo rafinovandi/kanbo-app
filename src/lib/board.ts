@@ -1,4 +1,4 @@
-import { PRIORITY_RANK, UNASSIGNED } from "@/constants/board-constant";
+import { UNASSIGNED } from "@/constants/board-constant";
 import type { BoardCategory, BoardColumns, BoardTask, BoardView, DueFilter } from "@/types/board";
 
 export function groupTasksByCategory(categories: BoardCategory[], tasks: BoardTask[]): BoardColumns {
@@ -61,14 +61,7 @@ function matchesDue(task: BoardTask, due: DueFilter, today: string, isDone: bool
   return task.dueDate >= today && task.dueDate <= endOfWeek(today);
 }
 
-const SORTERS: Record<BoardView["sort"], (a: BoardTask, b: BoardTask) => number> = {
-  manual: () => 0,
-  due: (a, b) => (a.dueDate ?? "9999-12-31").localeCompare(b.dueDate ?? "9999-12-31"),
-  priority: (a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority],
-  name: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
-};
-
-// Filters (AND between groups, OR inside a group) and sorts a project's tasks; ties keep board order.
+// Filters a project's tasks (AND between groups, OR inside a group), in board order.
 export function applyBoardView(
   tasks: BoardTask[],
   view: BoardView,
@@ -84,5 +77,5 @@ export function applyBoardView(
     }
     return !view.due.length || view.due.some((due) => matchesDue(task, due, today, doneIds.has(task.categoryId)));
   });
-  return visible.sort((a, b) => SORTERS[view.sort](a, b) || a.position - b.position);
+  return visible.sort((a, b) => a.position - b.position);
 }
