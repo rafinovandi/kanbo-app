@@ -12,7 +12,10 @@ function Progress({
   ...props
 }: React.ComponentProps<typeof ProgressPrimitive.Root> & {
   indicatorClassName?: string;
-  segments?: { id: string; value: number; className?: string }[];
+  segments?: ({ id: string; value: number; className?: string } & Omit<
+    React.ComponentProps<"div">,
+    "id" | "className"
+  >)[];
 }) {
   return (
     <ProgressPrimitive.Root
@@ -27,15 +30,16 @@ function Progress({
       {segments ? (
         segments
           .filter((segment) => segment.value > 0)
-          .map((segment) => (
+          .map(({ id, value, className, style, ...segmentProps }) => (
             <div
-              key={segment.id}
+              key={id}
               data-slot="progress-segment"
               className={cn(
                 "h-full min-w-0 rounded-[2px] transition-all",
-                segment.className,
+                className,
               )}
-              style={{ flex: `${segment.value} 1 0%` }}
+              style={{ ...style, flex: `${value} 1 0%` }}
+              {...segmentProps}
             />
           ))
       ) : (
