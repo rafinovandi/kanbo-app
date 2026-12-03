@@ -123,7 +123,9 @@ export default function LandingIntegrations() {
       );
       if (next === -1) return false;
       show(next);
-      document.getElementById("integrations")?.scrollIntoView({ block: "start" });
+      document
+        .getElementById("integrations")
+        ?.scrollIntoView({ block: "start" });
       return true;
     }
 
@@ -200,21 +202,21 @@ export default function LandingIntegrations() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+          <div className="flex flex-col items-center gap-4 border-t border-border pt-6 sm:flex-row sm:justify-between">
             <TabsList
               aria-label="Choose integration"
-              className="flex-wrap justify-start gap-2 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto"
+              className="w-full justify-start gap-2 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto sm:w-auto"
             >
               {SLIDES.map((slide, position) => (
                 <TabsTrigger
                   key={slide.value}
                   value={slide.value}
-                  className="h-10 flex-none gap-2 rounded-full border-border px-3.5 text-foreground/80 dark:text-foreground/80 dark:data-active:border-foreground dark:data-active:bg-foreground dark:data-active:text-background dark:data-active:hover:border-foreground/80 dark:data-active:hover:bg-foreground/80 dark:data-active:hover:text-background group-data-[variant=default]/tabs-list:data-active:shadow-none"
+                  className="h-10 min-w-0 flex-1 gap-1.5 rounded-full border-border px-2.5 text-xs text-foreground/80 sm:flex-none sm:gap-2 sm:px-3.5 sm:text-sm dark:text-foreground/80 dark:data-active:border-foreground dark:data-active:bg-foreground dark:data-active:text-background dark:data-active:hover:border-foreground/80 dark:data-active:hover:bg-foreground/80 dark:data-active:hover:text-background group-data-[variant=default]/tabs-list:data-active:shadow-none"
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "size-2 rounded-full transition-colors",
+                      "hidden size-2 rounded-full transition-colors sm:block",
                       position === state.index
                         ? slide.dotClass
                         : "bg-muted-foreground",
