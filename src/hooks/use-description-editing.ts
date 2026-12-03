@@ -21,11 +21,17 @@ const TOOLBAR_OFFSET = 44;
 const SHORTCUTS: Record<string, InlineMarker> = { b: "**", i: "*", x: "~~" };
 const MARKERS: InlineMarker[] = ["**", "*", "~~"];
 
+function scrollParent(element: HTMLElement | null) {
+  for (let node = element?.parentElement; node; node = node.parentElement)
+    if (/auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+  return null;
+}
+
 // What typing does in the description editor: lists continue on Enter, "- " and "1. " start one, Tab indents an
 // empty item, pasted code and the Code Block button become fenced blocks, selected text gets **bold**, *italic* or
 // ~~strikethrough~~ from the toolbar or Cmd/Ctrl+B, I, Shift+X, and the selected lines become a checklist ("- [ ]"). Pass `handlers` and `viewRef` to DescriptionEditor and
-// put `areaRef` on the box the toolbar is positioned in. With `focusOnStart`, the editor takes focus (at `startAt`'s
-// caret, or the end) when it appears.
+// put `areaRef` on the box the toolbar is positioned in. Call `startAt` before `focusOnStart` turns on: the editor
+// then takes focus at its caret (or the end) and keeps the caret where it was on screen.
 export default function useDescriptionEditing({
   value,
   onChange,
@@ -38,7 +44,12 @@ export default function useDescriptionEditing({
   const viewRef = useRef<EditorView | null>(null);
   const areaRef = useRef<HTMLDivElement>(null);
   const cursor = useRef<{ start: number; end: number } | null>(null);
-  const startCaret = useRef<number | null>(null);
+  const start = useRef<{
+    caret: number | null;
+    top: number | null;
+    scroller: HTMLElement | null;
+    scrollTop: number;
+  } | null>(null);
   const [selection, setSelection] = useState<{
     start: number;
     end: number;
@@ -60,13 +71,22 @@ export default function useDescriptionEditing({
 
   // CodeMirror's focus() keeps the scroll position and writes the caret into the page; focusing the content element
   // alone lets the browser put the caret at the start, which CodeMirror then reads back.
+  // During the swap to the editor the content is briefly short and the browser clamps the scroll (often to the top),
+  // so the scroll is set again to keep the caret where the clicked text was on screen.
   useLayoutEffect(() => {
     const view = viewRef.current;
     if (!focusOnStart || !view) return;
-    const at = Math.min(startCaret.current ?? value.length, value.length);
-    startCaret.current = null;
+    const from = start.current;
+    start.current = null;
+    const at = Math.min(from?.caret ?? value.length, value.length);
     view.dispatch({ selection: { anchor: at } });
     view.focus();
+    if (!from?.scroller) return;
+    const caretTop = from.top === null ? null : view.coordsAtPos(at)?.top;
+    from.scroller.scrollTop =
+      from.top === null || caretTop == null
+        ? from.scrollTop
+        : from.scroller.scrollTop + caretTop - from.top;
     // Only when editing starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusOnStart]);
@@ -215,8 +235,14 @@ export default function useDescriptionEditing({
     format,
     checklist,
     addCodeBlock,
-    startAt: (caret: number) => {
-      startCaret.current = caret;
+    startAt: (caret?: number, top?: number) => {
+      const scroller = scrollParent(areaRef.current);
+      start.current = {
+        caret: caret ?? null,
+        top: top ?? null,
+        scroller,
+        scrollTop: scroller?.scrollTop ?? 0,
+      };
     },
   };
 }
