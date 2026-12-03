@@ -58,14 +58,15 @@ export default function useDescriptionEditing({
     cursor.current = null;
   }, [value]);
 
-  // Focus without scrolling (the page would jump to the top of a long description).
+  // CodeMirror's focus() keeps the scroll position and writes the caret into the page; focusing the content element
+  // alone lets the browser put the caret at the start, which CodeMirror then reads back.
   useLayoutEffect(() => {
     const view = viewRef.current;
     if (!focusOnStart || !view) return;
     const at = Math.min(startCaret.current ?? value.length, value.length);
     startCaret.current = null;
     view.dispatch({ selection: { anchor: at } });
-    view.contentDOM.focus({ preventScroll: true });
+    view.focus();
     // Only when editing starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusOnStart]);
