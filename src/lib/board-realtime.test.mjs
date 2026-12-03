@@ -18,6 +18,8 @@ const task = (id, categoryId, extra = {}) => ({
   assignees: [],
   updatedAt: T0,
   assigneesUpdatedAt: T0,
+  checklistDone: 0,
+  checklistTotal: 0,
   ...extra,
 });
 
@@ -32,6 +34,8 @@ const row = (t, extra = {}) => ({
   position: t.position,
   updated_at: T1,
   assignees_updated_at: T0,
+  checklist_done: t.checklistDone,
+  checklist_total: t.checklistTotal,
   ...extra,
 });
 
@@ -105,4 +109,13 @@ test("a due date or title change flags the due notifications only", () => {
 
 test("no cached board means nothing to patch", () => {
   assert.equal(patchBoardTasks(undefined, []), null);
+});
+
+test("a ticked checklist item updates the card counts without a refetch", () => {
+  const a = task("a", "todo", { checklistTotal: 3 });
+  const result = patchBoardTasks(board([a]), [row(a, { checklist_done: 2 })]);
+  assert.equal(result.refetch, false);
+  assert.equal(result.data.tasks[0].checklistDone, 2);
+  assert.equal(result.data.tasks[0].checklistTotal, 3);
+  assert.equal(result.categoryChanged, false);
 });

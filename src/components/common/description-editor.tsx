@@ -13,10 +13,12 @@ import {
   EditorView,
   keymap,
   placeholder as placeholderText,
+  WidgetType,
   type DecorationSet,
 } from "@codemirror/view";
 import { useLayoutEffect, useRef } from "react";
 
+import { createCheckboxSvg } from "@/components/common/checkbox-icon";
 import { editorRanges, type EditorStyle } from "@/lib/task-description";
 import { cn } from "@/lib/utils";
 
@@ -32,12 +34,57 @@ const STYLES: Record<EditorStyle, Decoration> = {
   bold: Decoration.mark({ class: "font-semibold text-foreground" }),
   italic: Decoration.mark({ class: "italic" }),
   strike: Decoration.mark({ class: "line-through" }),
+  done: Decoration.mark({ class: "text-muted-foreground line-through" }),
 };
 
-// The hidden markers (see editorRanges) are atomic too, so the caret skips over them.
+// The "[ ]" or "[x]" of a checklist item shown as a box, the same size and spacing as in the view so nothing moves
+// when editing starts; pressing it ticks the item without moving the caret.
+class CheckboxWidget extends WidgetType {
+  constructor(readonly checked: boolean) {
+    super();
+  }
+
+  eq(other: CheckboxWidget) {
+    return other.checked === this.checked;
+  }
+
+  toDOM(view: EditorView) {
+    const box = document.createElement("span");
+    box.className = cn(
+      "mr-2 inline-flex h-[1.7em] cursor-pointer items-center align-top",
+      this.checked ? "text-kb-blue" : "text-muted-foreground",
+    );
+    box.setAttribute("role", "checkbox");
+    box.setAttribute("aria-checked", `${this.checked}`);
+    box.setAttribute("aria-label", "Checklist item");
+    box.appendChild(createCheckboxSvg(this.checked, 16));
+    box.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      const at = view.posAtDOM(box) + 1;
+      view.dispatch({
+        changes: { from: at, to: at + 1, insert: this.checked ? " " : "x" },
+      });
+    });
+    return box;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
+}
+
+// The hidden markers and checklist boxes (see editorRanges) are atomic too, so the caret skips over them.
 function decorate(doc: string): { all: DecorationSet; hidden: DecorationSet } {
-  const { hidden, styled } = editorRanges(doc);
-  const concealed = hidden.map(([from, to]) => hide.range(from, to));
+  const { hidden, styled, boxes } = editorRanges(doc);
+  const concealed = [
+    ...hidden.map(([from, to]) => hide.range(from, to)),
+    ...boxes.map(({ from, to, checked }) =>
+      Decoration.replace({ widget: new CheckboxWidget(checked) }).range(
+        from,
+        to,
+      ),
+    ),
+  ];
   return {
     all: Decoration.set(
       [

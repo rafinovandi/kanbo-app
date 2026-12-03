@@ -6,22 +6,24 @@ import {
   bulletize,
   continueList,
   detectLanguage,
+  hasChecklist,
   hasInlineMarker,
   indentEmptyItem,
   insertCodeBlock,
   looksLikeCode,
+  toggleChecklist,
   toggleInlineMarker,
   type InlineMarker,
 } from "@/lib/task-description";
 
-const TOOLBAR_HALF_WIDTH = 60;
+const TOOLBAR_HALF_WIDTH = 68;
 const TOOLBAR_OFFSET = 44;
 const SHORTCUTS: Record<string, InlineMarker> = { b: "**", i: "*", x: "~~" };
 const MARKERS: InlineMarker[] = ["**", "*", "~~"];
 
 // What typing does in the description editor: lists continue on Enter, "- " and "1. " start one, Tab indents an
-// empty item, pasted code and the Code Block button become fenced blocks, and selected text gets **bold**, *italic* or
-// ~~strikethrough~~ from the toolbar or Cmd/Ctrl+B, I, Shift+X. Pass `handlers` and `viewRef` to DescriptionEditor and
+// empty item, pasted code and the Code Block button become fenced blocks, selected text gets **bold**, *italic* or
+// ~~strikethrough~~ from the toolbar or Cmd/Ctrl+B, I, Shift+X, and the selected lines become a checklist ("- [ ]"). Pass `handlers` and `viewRef` to DescriptionEditor and
 // put `areaRef` on the box the toolbar is positioned in. With `focusOnStart`, the editor takes focus (at `startAt`'s
 // caret, or the end) when it appears.
 export default function useDescriptionEditing({
@@ -100,6 +102,14 @@ export default function useDescriptionEditing({
     const range = viewRef.current?.state.selection.main;
     if (!range) return;
     const next = toggleInlineMarker(value, range.from, range.to, marker);
+    cursor.current = { start: next.start, end: next.end };
+    onChange(next.value);
+  };
+
+  const checklist = () => {
+    const range = viewRef.current?.state.selection.main;
+    if (!range) return;
+    const next = toggleChecklist(value, range.from, range.to);
     cursor.current = { start: next.start, end: next.end };
     onChange(next.value);
   };
@@ -193,6 +203,7 @@ export default function useDescriptionEditing({
         hasInlineMarker(value, selection.start, selection.end, marker),
       ]),
     ) as Record<InlineMarker, boolean>,
+    checklist: hasChecklist(value, selection.start, selection.end),
   };
 
   return {
@@ -201,6 +212,7 @@ export default function useDescriptionEditing({
     handlers,
     toolbar,
     format,
+    checklist,
     addCodeBlock,
     startAt: (caret: number) => {
       startCaret.current = caret;

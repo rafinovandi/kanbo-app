@@ -10,6 +10,8 @@ export type TaskRow = {
   position: number;
   updated_at: string;
   assignees_updated_at: string;
+  checklist_done: number;
+  checklist_total: number;
 };
 
 export type BoardPatch = {
@@ -63,7 +65,9 @@ export function patchBoardTasks(
       !categoryChanged &&
       !dueChanged &&
       cached.position === row.position &&
-      cached.priority === row.priority
+      cached.priority === row.priority &&
+      cached.checklistDone === row.checklist_done &&
+      cached.checklistTotal === row.checklist_total
     )
       continue;
 
@@ -74,6 +78,8 @@ export function patchBoardTasks(
       priority: row.priority,
       dueDate: row.due_date,
       position: row.position,
+      checklistDone: row.checklist_done,
+      checklistTotal: row.checklist_total,
       updatedAt: row.updated_at,
     });
     result.categoryChanged ||= categoryChanged;

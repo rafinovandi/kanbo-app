@@ -20,6 +20,8 @@ export type BoardTask = {
   assignees: MemberPreview[];
   updatedAt: string;
   assigneesUpdatedAt: string;
+  checklistDone: number;
+  checklistTotal: number;
 };
 
 export type BoardData = {

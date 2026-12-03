@@ -181,8 +181,18 @@ export function toRawOffset(text: string, shown: number): number {
   return walk(parseInline(text)) ? raw : text.length;
 }
 
+// Where line `lineIndex` of a text block starts, as an offset in the block.
+export function lineStartInBlock(text: string, lineIndex: number): number {
+  const lines = parseLines(text);
+  let start = 0;
+  for (let i = 0; i < Math.min(lineIndex, lines.length - 1); i++)
+    start += lines[i].marker.length + lines[i].text.length + 1;
+  return start;
+}
+
 // The caret position in a text block (`text`) after `shown` visible characters of line `lineIndex`, as an offset in
-// `text`. Headings hide their "#", so their visible text starts right after it.
+// `text`. Headings hide their "#" and checklist items show a box instead of their marker, so their visible text
+// starts right after the marker.
 export function toBlockOffset(
   text: string,
   lineIndex: number,
@@ -190,13 +200,13 @@ export function toBlockOffset(
 ): number {
   const lines = parseLines(text);
   const line = lines[Math.min(lineIndex, lines.length - 1)];
-  let start = 0;
-  for (let i = 0; i < lines.indexOf(line); i++)
-    start += lines[i].marker.length + lines[i].text.length + 1;
+  const start = lineStartInBlock(text, lineIndex);
   if (line.type === "blank") return start + Math.min(shown, line.text.length);
   if (line.type === "text") return start + toRawOffset(line.text, shown);
   const visible =
-    line.type === "heading" ? shown : Math.max(shown - line.marker.length, 0);
+    line.type === "heading" || line.type === "check"
+      ? shown
+      : Math.max(shown - line.marker.length, 0);
   return start + line.marker.length + toRawOffset(line.text, visible);
 }
 
@@ -270,18 +280,21 @@ export function toggleInlineMarker(
 }
 
 export type TextLine = {
-  type: "blank" | "heading" | "item" | "description" | "text";
+  type: "blank" | "heading" | "item" | "check" | "description" | "text";
   marker: string;
   text: string;
+  checked?: boolean;
 };
 
 const HEADING = /^(#{1,2}) +(\S.*)$/;
 const ITEM = /^(-|•|\d+\.) (.*)$/;
+const CHECKBOX = /^\[([ xX])\](?: |$)/;
 const DESCRIPTION = /^ {2,}\S/;
 
-// Reads every line of a text block as a heading (# and ##), list item (- and 1.), item description (a line indented
-// by two spaces or more under an item), blank or plain line. `marker + text` is always the original line, so the
-// view and the live preview in the editor stay line for line the same.
+// Reads every line of a text block as a heading (# and ##), list item (- and 1.), checklist item ("- [ ]" and
+// "- [x]", where the list marker and box are the marker), item description (a line indented by two spaces or more
+// under an item), blank or plain line. `marker + text` is always the original line, so the view and the live preview
+// in the editor stay line for line the same.
 export function parseLines(text: string): TextLine[] {
   let inList = false;
   return text.split("\n").map((line): TextLine => {
@@ -297,7 +310,15 @@ export function parseLines(text: string): TextLine[] {
     const item = ITEM.exec(line);
     if (item) {
       inList = true;
-      return { type: "item", marker: `${item[1]} `, text: item[2] };
+      const box = CHECKBOX.exec(item[2]);
+      return box
+        ? {
+            type: "check",
+            marker: `${item[1]} ${box[0]}`,
+            text: item[2].slice(box[0].length),
+            checked: box[1] !== " ",
+          }
+        : { type: "item", marker: `${item[1]} `, text: item[2] };
     }
     if (inList && DESCRIPTION.test(line)) {
       const body = line.trimStart();
@@ -318,8 +339,9 @@ type Edit = { value: string; cursor: number };
 
 const lineStart = (value: string, cursor: number) =>
   value.lastIndexOf("\n", cursor - 1) + 1;
-const nextMarker = (marker: string) =>
-  /\d/.test(marker) ? `${parseInt(marker, 10) + 1}. ` : `${marker} `;
+const nextMarker = (item: RegExpExecArray) =>
+  (/\d/.test(item[1]) ? `${parseInt(item[1], 10) + 1}. ` : `${item[1]} `) +
+  (CHECKBOX.test(item[2]) ? "[ ] " : "");
 
 // The list item a description line belongs to (the nearest line above that starts with - or 1.).
 function itemAbove(value: string, start: number): RegExpExecArray | null {
@@ -333,7 +355,8 @@ function itemAbove(value: string, start: number): RegExpExecArray | null {
 }
 
 // What Enter (or Shift+Enter) does on a list line, or null when the cursor is not at the end of one: a new item with
-// the next number, a description line with Shift+Enter, and on an empty item the list ends.
+// the next number (and an empty box after a checklist item), a description line with Shift+Enter, and on an empty
+// item the list ends.
 export function continueList(
   value: string,
   cursor: number,
@@ -345,13 +368,14 @@ export function continueList(
 
   const item = ITEM.exec(line);
   if (item) {
-    if (!item[2])
+    const box = CHECKBOX.exec(item[2]);
+    if (!(box ? item[2].slice(box[0].length).trim() : item[2]))
       return shift
         ? null
         : { value: value.slice(0, start) + value.slice(cursor), cursor: start };
     const insert = shift
       ? `\n${" ".repeat(item[1].length + 1)}`
-      : `\n${nextMarker(item[1])}`;
+      : `\n${nextMarker(item)}`;
     return {
       value: value.slice(0, cursor) + insert + value.slice(cursor),
       cursor: cursor + insert.length,
@@ -369,7 +393,7 @@ export function continueList(
       };
     }
     if (shift) return null;
-    const marker = nextMarker(parent[1]);
+    const marker = nextMarker(parent);
     if (!line.trim())
       return {
         value: value.slice(0, start) + marker + value.slice(cursor),
@@ -416,19 +440,22 @@ export type EditorStyle =
   | "code"
   | "bold"
   | "italic"
-  | "strike";
+  | "strike"
+  | "done";
 export type EditorRanges = {
   hidden: [from: number, to: number][];
   styled: { from: number; to: number; style: EditorStyle }[];
+  boxes: { from: number; to: number; checked: boolean }[];
 };
 
 const ONE_LINE_FENCE = /^```[^`\n]+```\s*$/;
 
 // What the description editor hides and styles, as offsets into `doc`. Inline markers (**, *, ~~ and backticks) are
 // hidden and the text between them styled, so formatted text reads as it will look while the text stays Markdown.
-// Line markers (#, -, 1.) stay visible but dimmed; item descriptions and code fences are muted.
+// Line markers (#, -, 1.) stay visible but dimmed; item descriptions and code fences are muted. A checklist item hides
+// its list marker and shows its "[ ]" and the space after it as a box (`boxes`); a ticked item is struck through.
 export function editorRanges(doc: string): EditorRanges {
-  const ranges: EditorRanges = { hidden: [], styled: [] };
+  const ranges: EditorRanges = { hidden: [], styled: [], boxes: [] };
   const style = (from: number, to: number, kind: EditorStyle) => {
     if (to > from) ranges.styled.push({ from, to, style: kind });
   };
@@ -469,9 +496,84 @@ export function editorRanges(doc: string): EditorRanges {
     const textFrom = from + line.marker.length;
     if (line.type === "heading" || line.type === "item")
       style(from, textFrom, "dim");
+    if (line.type === "check") {
+      const box = from + line.marker.indexOf("[");
+      ranges.hidden.push([from, box]);
+      ranges.boxes.push({ from: box, to: textFrom, checked: !!line.checked });
+      if (line.checked) style(textFrom, to, "done");
+    }
     if (line.type === "heading") style(textFrom, to, "heading");
     if (line.type === "description") style(from, to, "muted");
     walk(parseInline(line.text), textFrom);
   });
   return ranges;
+}
+
+// The whole lines a selection touches: from the start of its first line to the end of its last.
+function selectedLines(value: string, start: number, end: number) {
+  const from = lineStart(value, start);
+  const last = end > start && value[end - 1] === "\n" ? end - 1 : end;
+  const next = value.indexOf("\n", last);
+  return { from, to: next === -1 ? value.length : next };
+}
+
+const isCheckLine = (line: string) => {
+  const item = ITEM.exec(line);
+  return !!item && CHECKBOX.test(item[2]);
+};
+
+// Whether every non-blank line the selection touches is already a checklist item.
+export function hasChecklist(
+  value: string,
+  start: number,
+  end: number,
+): boolean {
+  const { from, to } = selectedLines(value, start, end);
+  const lines = value
+    .slice(from, to)
+    .split("\n")
+    .filter((line) => line.trim());
+  return lines.length > 0 && lines.every(isCheckLine);
+}
+
+// Turns the selected lines into checklist items ("- [ ] "), or back when they all are: a bullet item becomes a plain
+// line again and a numbered one keeps its number. Headings and blank lines stay. Returns the new text and selection.
+export function toggleChecklist(
+  value: string,
+  start: number,
+  end: number,
+): { value: string; start: number; end: number } {
+  const { from, to } = selectedLines(value, start, end);
+  const remove = hasChecklist(value, start, end);
+  const lines = value
+    .slice(from, to)
+    .split("\n")
+    .map((line) => {
+      if (!line.trim() || HEADING.test(line)) return line;
+      const item = ITEM.exec(line);
+      if (remove && item) {
+        const rest = item[2].slice(CHECKBOX.exec(item[2])![0].length);
+        return /\d/.test(item[1]) ? `${item[1]} ${rest}` : rest;
+      }
+      if (item) return isCheckLine(line) ? line : `${item[1]} [ ] ${item[2]}`;
+      return `- [ ] ${line.trimStart()}`;
+    })
+    .join("\n");
+  return {
+    value: value.slice(0, from) + lines + value.slice(to),
+    start: from,
+    end: from + lines.length,
+  };
+}
+
+// Ticks or unticks the checklist item whose line starts at `lineAt` in `value`.
+export function toggleChecked(value: string, lineAt: number): string {
+  const end = value.indexOf("\n", lineAt);
+  const item = ITEM.exec(value.slice(lineAt, end === -1 ? value.length : end));
+  const box = item && CHECKBOX.exec(item[2]);
+  if (!item || !box) return value;
+  const at = lineAt + item[1].length + 2;
+  return (
+    value.slice(0, at) + (box[1] === " " ? "x" : " ") + value.slice(at + 1)
+  );
 }
