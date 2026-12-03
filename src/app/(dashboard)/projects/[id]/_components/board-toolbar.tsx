@@ -10,10 +10,9 @@ import type { BoardCategory } from "@/types/board";
 import type { MemberRow } from "@/types/project";
 
 import BoardFilterMenu from "./board-filter-menu";
-import BoardSortMenu from "./board-sort-menu";
 import CategoryDialog from "@/components/common/category-dialog";
 
-// Search, Filter, Sort and Add Category; Add Category is for admins only.
+// Search, Filter and Add Category; Add Category is for admins only.
 export default function BoardToolbar({
   projectId,
   categories,
@@ -36,7 +35,6 @@ export default function BoardToolbar({
       <TaskSearch onChange={onSearch} />
       <div className="flex flex-wrap gap-2">
         <BoardFilterMenu boardView={boardView} members={members} />
-        <BoardSortMenu boardView={boardView} />
         {isAdmin && (
           <>
             <Button
