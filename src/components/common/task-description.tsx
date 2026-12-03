@@ -211,7 +211,8 @@ export default function TaskDescription({
     focusOnStart: editingByClick && !alwaysEditing,
   });
 
-  const edit = () => {
+  const edit = (caret?: number, top?: number) => {
+    startAt(caret, top);
     setEditingByClick(true);
     onEditStart?.();
   };
@@ -230,20 +231,22 @@ export default function TaskDescription({
     const line = (
       point?.node instanceof Element ? point.node : point?.node.parentElement
     )?.closest<HTMLElement>("[data-line]");
-    if (point && line) {
-      const range = document.createRange();
-      range.setStart(line, 0);
-      range.setEnd(point.node, point.offset);
-      startAt(
-        block.start +
-          toBlockOffset(
-            block.text,
-            Number(line.dataset.line),
-            range.toString().length,
-          ),
-      );
-    }
-    edit();
+    if (!point || !line) return edit();
+    const range = document.createRange();
+    range.setStart(line, 0);
+    range.setEnd(point.node, point.offset);
+    const caret = document.createRange();
+    caret.setStart(point.node, point.offset);
+    const caretBox = caret.getBoundingClientRect();
+    edit(
+      block.start +
+        toBlockOffset(
+          block.text,
+          Number(line.dataset.line),
+          range.toString().length,
+        ),
+      caretBox.height ? caretBox.top : line.getBoundingClientRect().top,
+    );
   };
 
   const toggleBox = (block: { text: string; start: number }, line: number) =>
@@ -310,7 +313,7 @@ export default function TaskDescription({
         ) : blocks.length === 0 ? (
           <button
             type="button"
-            onClick={edit}
+            onClick={() => edit()}
             className={cn(
               "w-full text-left text-muted-foreground",
               FOCUS_CLASS,
