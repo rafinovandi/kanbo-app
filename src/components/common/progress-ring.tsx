@@ -14,7 +14,7 @@ const chartConfig = {
   completed: { label: "Completed", color: "var(--kb-blue)" },
 } satisfies ChartConfig;
 
-// Radial progress with "N% completed" in the middle (Dashboard and Board overview).
+// Radial progress with "N% completed" in the middle (Board overview): a thick round-capped arc over a thinner track.
 export default function ProgressRing({ percent }: { percent: number }) {
   const data = [
     { name: "completed", value: percent, fill: "var(--color-completed)" },
@@ -33,15 +33,16 @@ export default function ProgressRing({ percent }: { percent: number }) {
         endAngle={90 - percent * 3.6}
         innerRadius={58}
         outerRadius={70}
+        barCategoryGap={0}
       >
         <PolarGrid
           gridType="circle"
           radialLines={false}
           stroke="none"
           className="first:fill-kb-gray-tint last:fill-(--kb-card-bg)"
-          polarRadius={[70, 58]}
+          polarRadius={[68, 60]}
         />
-        <RadialBar dataKey="value" cornerRadius={10} />
+        <RadialBar dataKey="value" cornerRadius={6} />
         <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
           <Label
             content={({ viewBox }) => {

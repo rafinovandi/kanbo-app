@@ -9,16 +9,19 @@ import {
   type ReactNode,
 } from "react";
 
+import CheckboxIcon from "@/components/common/checkbox-icon";
 import DescriptionCodeBlock from "@/components/common/description-code-block";
 import DescriptionEditor from "@/components/common/description-editor";
 import DescriptionFormatToolbar from "@/components/common/description-format-toolbar";
 import { Button } from "@/components/ui/button";
 import useDescriptionEditing from "@/hooks/use-description-editing";
 import {
+  lineStartInBlock,
   parseDescription,
   parseInline,
   parseLines,
   toBlockOffset,
+  toggleChecked,
   type InlineToken,
 } from "@/lib/task-description";
 import { cn } from "@/lib/utils";
@@ -69,7 +72,11 @@ function caretAtPoint(
 
 // The view of a text block. Every source line is one line here too (a blank line keeps its height), so the text barely
 // jumps when it switches to the editor. Headings are larger here only; the editor keeps one size so the caret lines up.
-function renderText(text: string): ReactNode[] {
+// A checklist box ticks its item (`onToggle` with the line index) without starting the editor.
+function renderText(
+  text: string,
+  onToggle: (lineIndex: number) => void,
+): ReactNode[] {
   return parseLines(text).map((line, index) => {
     if (line.type === "blank")
       return (
@@ -94,6 +101,41 @@ function renderText(text: string): ReactNode[] {
           )}
         >
           {inline}
+        </div>
+      );
+    }
+    if (line.type === "check") {
+      return (
+        <div
+          key={index}
+          data-line={index}
+          className="flex items-start gap-2 whitespace-pre-wrap"
+        >
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={line.checked}
+            aria-label={line.text.trim() || "Checklist item"}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggle(index);
+            }}
+            onKeyDown={(event) => event.stopPropagation()}
+            className={cn(
+              "flex h-[1.7em] flex-none cursor-pointer items-center rounded-[4px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              line.checked ? "text-kb-blue" : "text-muted-foreground",
+            )}
+          >
+            <CheckboxIcon checked={!!line.checked} />
+          </button>
+          <span
+            className={cn(
+              "min-w-0",
+              line.checked && "text-muted-foreground line-through",
+            )}
+          >
+            {inline}
+          </span>
         </div>
       );
     }
@@ -133,7 +175,8 @@ const FOCUS_CLASS =
 // The description of a task, used by Add Task and the task modal. The text lives in the parent (`value`/`onChange`).
 // With `alwaysEditing` it is a plain field that goes out with its form (`name`); otherwise it shows text and code
 // blocks, and clicking the text starts editing (`onEditStart`). Pasted code and the Code Block button turn into
-// fenced blocks; selected text can be made **bold**, *italic* or ~~struck through~~ (Markdown markers in the text).
+// fenced blocks; selected text can be made **bold**, *italic* or ~~struck through~~ (Markdown markers in the text) or
+// a checklist, whose boxes can be ticked in the view too.
 // Remount it (`key`) to go back to the view.
 export default function TaskDescription({
   value,
@@ -153,12 +196,20 @@ export default function TaskDescription({
   const [editingByClick, setEditingByClick] = useState(false);
   const editing = !!alwaysEditing || editingByClick;
   const labelId = useId();
-  const { viewRef, areaRef, handlers, toolbar, format, addCodeBlock, startAt } =
-    useDescriptionEditing({
-      value,
-      onChange,
-      focusOnStart: editingByClick && !alwaysEditing,
-    });
+  const {
+    viewRef,
+    areaRef,
+    handlers,
+    toolbar,
+    format,
+    checklist,
+    addCodeBlock,
+    startAt,
+  } = useDescriptionEditing({
+    value,
+    onChange,
+    focusOnStart: editingByClick && !alwaysEditing,
+  });
 
   const edit = () => {
     setEditingByClick(true);
@@ -194,6 +245,11 @@ export default function TaskDescription({
     }
     edit();
   };
+
+  const toggleBox = (block: { text: string; start: number }, line: number) =>
+    onChange(
+      toggleChecked(value, block.start + lineStartInBlock(block.text, line)),
+    );
 
   const editOnKey = (event: KeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -231,7 +287,11 @@ export default function TaskDescription({
 
       <div ref={areaRef} className="relative min-h-[120px]">
         {editing && toolbar && (
-          <DescriptionFormatToolbar {...toolbar} onFormat={format} />
+          <DescriptionFormatToolbar
+            {...toolbar}
+            onFormat={format}
+            onChecklist={checklist}
+          />
         )}
         {editing ? (
           <>
@@ -281,7 +341,7 @@ export default function TaskDescription({
                     TEXT_CLASS,
                   )}
                 >
-                  {renderText(block.text)}
+                  {renderText(block.text, (line) => toggleBox(block, line))}
                 </div>
               ),
             )}

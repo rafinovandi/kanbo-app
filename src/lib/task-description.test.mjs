@@ -5,10 +5,13 @@ import {
   bulletize,
   editorRanges,
   continueList,
+  hasChecklist,
   indentEmptyItem,
   parseDescription,
   parseLines,
   toBlockOffset,
+  toggleChecked,
+  toggleChecklist,
   toRawOffset,
 } from "./task-description.ts";
 
@@ -167,4 +170,91 @@ test("editorRanges handles nesting, line markers and code fences", () => {
       "muted:```",
     ],
   );
+});
+
+test("parseLines reads checklist items with the list marker and box as the marker", () => {
+  const lines = parseLines(
+    "- [ ] one\n• [x] two\n2. [X] three\n- [y] no\n-[ ] no\n- [ ]",
+  );
+  assert.deepEqual(lines[0], {
+    type: "check",
+    marker: "- [ ] ",
+    text: "one",
+    checked: false,
+  });
+  assert.deepEqual(lines[1], {
+    type: "check",
+    marker: "• [x] ",
+    text: "two",
+    checked: true,
+  });
+  assert.equal(lines[2].checked, true);
+  assert.equal(lines[3].type, "item");
+  assert.equal(lines[4].type, "text");
+  assert.deepEqual(lines[5], {
+    type: "check",
+    marker: "- [ ]",
+    text: "",
+    checked: false,
+  });
+});
+
+test("toBlockOffset skips the hidden marker of a checklist item", () => {
+  assert.equal(toBlockOffset("intro\n- [ ] buy milk", 1, 3), 6 + 6 + 3);
+});
+
+test("continueList adds an empty box after a checklist item and ends on an empty one", () => {
+  assert.deepEqual(continueList("- [x] a", 7, false), {
+    value: "- [x] a\n- [ ] ",
+    cursor: 14,
+  });
+  assert.deepEqual(continueList("1. [ ] a", 8, false), {
+    value: "1. [ ] a\n2. [ ] ",
+    cursor: 16,
+  });
+  assert.deepEqual(continueList("- a\n- [ ] ", 10, false), {
+    value: "- a\n",
+    cursor: 4,
+  });
+});
+
+test("toggleChecklist turns every selected line into a checklist item and back", () => {
+  const source = "# Plan\nfirst\n• second\n\n3. third\nlast";
+  const on = toggleChecklist(source, 9, 25);
+  assert.equal(
+    on.value,
+    "# Plan\n- [ ] first\n• [ ] second\n\n3. [ ] third\nlast",
+  );
+  assert.equal(hasChecklist(on.value, on.start, on.end), true);
+  const off = toggleChecklist(on.value, on.start, on.end);
+  assert.equal(off.value, "# Plan\nfirst\nsecond\n\n3. third\nlast");
+});
+
+test("toggleChecklist completes a mixed selection instead of removing", () => {
+  const { value } = toggleChecklist("- [x] done\nnext", 0, 12);
+  assert.equal(value, "- [x] done\n- [ ] next");
+  assert.equal(hasChecklist("- [x] done\nnext", 0, 12), false);
+});
+
+test("toggleChecked flips the box of the line at an offset", () => {
+  const source = "a\n- [ ] one\n2. [x] two";
+  assert.equal(toggleChecked(source, 2), "a\n- [x] one\n2. [x] two");
+  assert.equal(toggleChecked(source, 12), "a\n- [ ] one\n2. [ ] two");
+  assert.equal(toggleChecked(source, 0), source);
+});
+
+test("editorRanges hides the list marker of checklist items, marks their boxes and strikes ticked ones", () => {
+  const { boxes, styled, hidden } = editorRanges("- [ ] a\n2. [x] done");
+  assert.deepEqual(hidden, [
+    [0, 2],
+    [8, 11],
+  ]);
+  assert.deepEqual(boxes, [
+    { from: 2, to: 6, checked: false },
+    { from: 11, to: 15, checked: true },
+  ]);
+  assert.ok(
+    styled.some((r) => r.style === "done" && r.from === 15 && r.to === 19),
+  );
+  assert.ok(!styled.some((r) => r.style === "done" && r.from < 8));
 });

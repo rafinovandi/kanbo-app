@@ -20,6 +20,8 @@ export type BoardTask = {
   assignees: MemberPreview[];
   updatedAt: string;
   assigneesUpdatedAt: string;
+  checklistDone: number;
+  checklistTotal: number;
 };
 
 export type BoardData = {
@@ -38,12 +40,10 @@ export type BoardData = {
 export type BoardColumns = Record<string, BoardTask[]>;
 
 export type DueFilter = "overdue" | "today" | "week" | "none";
-export type BoardSort = "manual" | "due" | "priority" | "name";
 
 export type BoardView = {
   mine: boolean;
   priorities: TaskPriority[];
   assigneeIds: string[];
   due: DueFilter[];
-  sort: BoardSort;
 };

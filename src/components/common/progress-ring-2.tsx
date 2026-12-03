@@ -1,8 +1,19 @@
 "use client";
 
-import { Label, Pie, PieChart, type SectorProps } from "recharts";
+import { useState } from "react";
+import {
+  Label,
+  Pie,
+  PieChart,
+  Sector,
+  type PieSectorShapeProps,
+  type SectorProps,
+} from "recharts";
 
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
+
+const TRACK = [{ name: "track", value: 1, fill: "var(--kb-gray-tint)" }];
 
 export type RingSegment = {
   key: string;
@@ -17,7 +28,7 @@ const polar = (cx: number, cy: number, r: number, angle: number) => {
 };
 
 // A stroked arc with round caps instead of a filled sector, so the ends stay round at any sweep,
-// including the start of the animation (a sector's cornerRadius is clamped to its size).
+// including the start of the animation (a sector's cornerRadius is clamped to its size). `dim` fades it out.
 function RoundedArc({
   cx = 0,
   cy = 0,
@@ -26,7 +37,8 @@ function RoundedArc({
   startAngle = 0,
   endAngle = 0,
   fill,
-}: SectorProps) {
+  dim,
+}: SectorProps & { dim?: boolean }) {
   const width = outerRadius - innerRadius;
   const radius = innerRadius + width / 2;
   const cap = ((width / 2 / radius) * 180) / Math.PI;
@@ -47,12 +59,15 @@ function RoundedArc({
       stroke={fill}
       strokeWidth={width}
       strokeLinecap="round"
+      className={cn("transition-opacity", dim && "opacity-40")}
     />
   );
 }
 
-// Donut split per category with the total in the middle, and the category list on the right.
-// Colors are CSS variables (e.g. "var(--kb-blue)").
+// Donut split per category over a thin grey track (the same sizes as the Board's ProgressRing), with the total in the
+// middle and the category list on the right.
+// Colors are CSS variables (e.g. "var(--kb-blue)"). Hovering an arc or a category keeps that one at full strength and
+// fades the others, in both the ring and the list, and hides the track.
 export default function ProgressRing2({
   segments,
   total,
@@ -64,16 +79,15 @@ export default function ProgressRing2({
   totalLabel: string;
   gap?: number;
 }) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const dim = (key: string) => activeKey !== null && activeKey !== key;
   const chartConfig = Object.fromEntries(
     segments.map((s) => [s.key, { label: s.label, color: s.color }]),
   ) satisfies ChartConfig;
 
-  const data =
-    total > 0
-      ? segments
-          .filter((s) => s.value > 0)
-          .map((s) => ({ name: s.key, value: s.value, fill: s.color }))
-      : [{ name: "empty", value: 1, fill: "var(--kb-gray-tint)" }];
+  const data = segments
+    .filter((s) => s.value > 0)
+    .map((s) => ({ name: s.key, value: s.value, fill: s.color }));
 
   return (
     <div className="flex items-center gap-5">
@@ -82,19 +96,25 @@ export default function ProgressRing2({
         role="img"
         aria-label={`${total} ${totalLabel}`}
         className="aspect-square size-36 flex-none"
+        onPointerLeave={() => setActiveKey(null)}
       >
         <PieChart>
           <Pie
-            data={data}
+            data={TRACK}
             dataKey="value"
-            nameKey="name"
-            innerRadius={54}
-            outerRadius={64}
-            shape={RoundedArc}
-            paddingAngle={data.length > 1 ? gap : 0}
-            startAngle={90}
-            endAngle={-270}
+            innerRadius={55}
+            outerRadius={63}
+            isAnimationActive={false}
             stroke="none"
+            shape={(props: PieSectorShapeProps) => (
+              <Sector
+                {...props}
+                className={cn(
+                  "transition-opacity",
+                  activeKey !== null && "opacity-0",
+                )}
+              />
+            )}
           >
             <Label
               content={({ viewBox }) => {
@@ -126,14 +146,36 @@ export default function ProgressRing2({
               }}
             />
           </Pie>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            innerRadius={53}
+            outerRadius={65}
+            shape={(props: PieSectorShapeProps) => (
+              <RoundedArc {...props} dim={dim(String(props.name))} />
+            )}
+            onMouseEnter={(sector) => setActiveKey(String(sector.name))}
+            paddingAngle={data.length > 1 ? gap : 0}
+            startAngle={90}
+            endAngle={-270}
+            stroke="none"
+          />
         </PieChart>
       </ChartContainer>
 
-      <ul className="flex min-w-0 flex-1 flex-col gap-2.5">
+      <ul
+        className="flex min-w-0 flex-1 flex-col gap-2.5"
+        onPointerLeave={() => setActiveKey(null)}
+      >
         {segments.map((s) => (
           <li
             key={s.key}
-            className="flex items-center justify-between gap-2 text-[13px]"
+            className={cn(
+              "flex items-center justify-between gap-2 text-[13px] transition-opacity",
+              dim(s.key) && "opacity-40",
+            )}
+            onPointerEnter={() => setActiveKey(s.key)}
           >
             <span className="flex min-w-0 items-center gap-2 text-kb-text-2">
               <span
