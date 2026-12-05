@@ -11,6 +11,7 @@ import {
 } from "recharts";
 
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import usePlayOnce from "@/hooks/use-play-once";
 import { cn } from "@/lib/utils";
 
 const TRACK = [{ name: "track", value: 1, fill: "var(--kb-gray-tint)" }];
@@ -80,6 +81,7 @@ export default function ProgressRing2({
   gap?: number;
 }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const { active, markPlayed } = usePlayOnce();
   const dim = (key: string) => activeKey !== null && activeKey !== key;
   const chartConfig = Object.fromEntries(
     segments.map((s) => [s.key, { label: s.label, color: s.color }]),
@@ -152,6 +154,8 @@ export default function ProgressRing2({
             nameKey="name"
             innerRadius={53}
             outerRadius={65}
+            isAnimationActive={active}
+            onAnimationEnd={markPlayed}
             shape={(props: PieSectorShapeProps) => (
               <RoundedArc {...props} dim={dim(String(props.name))} />
             )}
