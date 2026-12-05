@@ -171,6 +171,9 @@ function renderText(
 
 const FOCUS_CLASS =
   "rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+// The click-to-continue space under the text, the same in the read view and the editor: when the heights differ,
+// starting to edit at the bottom of the scroll shortens the dialog and the browser clamps the scroll (a jump).
+const END_SPACE_CLASS = "min-h-8 w-full cursor-text";
 
 // The description of a task, used by Add Task and the task modal. The text lives in the parent (`value`/`onChange`).
 // With `alwaysEditing` it is a plain field that goes out with its form (`name`); otherwise it shows text and code
@@ -215,6 +218,13 @@ export default function TaskDescription({
     startAt(caret, top);
     setEditingByClick(true);
     onEditStart?.();
+  };
+
+  const focusEnd = () => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    view.focus();
   };
 
   const editAtEnd = () => {
@@ -297,7 +307,7 @@ export default function TaskDescription({
           />
         )}
         {editing ? (
-          <>
+          <div className="flex flex-col gap-3">
             <DescriptionEditor
               value={value}
               viewRef={viewRef}
@@ -308,8 +318,18 @@ export default function TaskDescription({
               invalid={invalid}
               className={TEXT_CLASS}
             />
+            {!alwaysEditing && (
+              <div
+                aria-hidden
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  focusEnd();
+                }}
+                className={END_SPACE_CLASS}
+              />
+            )}
             {name && <input type="hidden" name={name} value={value} />}
-          </>
+          </div>
         ) : blocks.length === 0 ? (
           <button
             type="button"
@@ -352,7 +372,8 @@ export default function TaskDescription({
               type="button"
               onClick={editAtEnd}
               className={cn(
-                "min-h-8 w-full cursor-text text-left text-muted-foreground",
+                END_SPACE_CLASS,
+                "text-left text-muted-foreground",
                 FOCUS_CLASS,
                 TEXT_CLASS,
               )}
