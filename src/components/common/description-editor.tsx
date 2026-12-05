@@ -163,6 +163,9 @@ export default function DescriptionEditor({
   const hostRef = useRef<HTMLDivElement>(null);
   const handlersRef = useRef(handlers);
   const attributes = useRef(new Compartment());
+  // The view can be destroyed and rebuilt while it has focus (React's dev double effects, Next hiding and showing a
+  // page). The new view takes the caret and focus back, or the dialog's focus trap moves focus away from it.
+  const keptFocus = useRef<{ anchor: number; head: number } | null>(null);
 
   useLayoutEffect(() => {
     handlersRef.current = handlers;
@@ -213,7 +216,23 @@ export default function DescriptionEditor({
       }),
     });
     viewRef.current = view;
+    const kept = keptFocus.current;
+    keptFocus.current = null;
+    if (kept) {
+      const end = view.state.doc.length;
+      view.dispatch({
+        selection: {
+          anchor: Math.min(kept.anchor, end),
+          head: Math.min(kept.head, end),
+        },
+      });
+      view.focus();
+    }
     return () => {
+      if (view.hasFocus) {
+        const { anchor, head } = view.state.selection.main;
+        keptFocus.current = { anchor, head };
+      }
       view.destroy();
       viewRef.current = null;
     };
