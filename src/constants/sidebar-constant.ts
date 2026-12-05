@@ -1,5 +1,8 @@
 import { Element3, Kanban, TaskSquare, type Icon } from "iconsax-react";
 
+// Transition type on sidebar links; PageTransition uses it to tell sidebar navigation from the rest.
+export const SIDEBAR_TRANSITION_TYPE = "sidebar";
+
 export type SidebarMenuItemConfig = {
   title: string;
   url: string | null;

@@ -18,7 +18,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { SIDEBAR_MENU_LIST } from "@/constants/sidebar-constant";
+import { SIDEBAR_MENU_LIST, SIDEBAR_TRANSITION_TYPE } from "@/constants/sidebar-constant";
 import useDashboardStats from "@/hooks/use-dashboard-stats";
 import { isPathActive } from "@/lib/utils";
 import { useSelectedProjectStore } from "@/stores/selected-project-store";
@@ -126,6 +126,7 @@ export default function AppSidebar({
                         >
                           <Link
                             href={url}
+                            transitionTypes={[SIDEBAR_TRANSITION_TYPE]}
                             aria-current={isActive ? "page" : undefined}
                           >
                             {content}

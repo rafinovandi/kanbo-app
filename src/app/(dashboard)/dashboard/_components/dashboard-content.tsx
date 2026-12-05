@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STAGGER_ITEM, STAGGER_LIST } from "@/constants/motion-constant";
 import useDashboardStats from "@/hooks/use-dashboard-stats";
+import usePlayOnce from "@/hooks/use-play-once";
 
 import DashboardEmpty from "./dashboard-empty";
 import DashboardActivity from "./dashboard-activity";
@@ -18,6 +19,7 @@ import DashboardStatBoxes from "./dashboard-stats";
 // With projects: stat boxes and the two cards. Without: the empty state.
 export default function DashboardContent() {
   const { data: stats, isLoading, isError } = useDashboardStats();
+  const { active, markPlayed } = usePlayOnce();
 
   if (isLoading) {
     return (
@@ -46,8 +48,9 @@ export default function DashboardContent() {
     <MotionConfig reducedMotion="user">
       <motion.div
         variants={STAGGER_LIST}
-        initial="hidden"
+        initial={active ? "hidden" : false}
         animate="visible"
+        onAnimationComplete={markPlayed}
         className="flex flex-col gap-6"
       >
         <motion.div variants={STAGGER_ITEM}>

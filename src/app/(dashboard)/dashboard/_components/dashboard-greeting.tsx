@@ -1,12 +1,21 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentProfile } from "@/lib/profile";
 import { formatLongDate, getFirstName } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 
-// Reads the session and the current date, so it streams in behind <Suspense>.
-export default async function DashboardGreeting({ children }: { children: ReactNode }) {
-  const profile = await getCurrentProfile();
+// Reads the profile the sidebar already loaded into the auth store, so reopening the dashboard shows it at once;
+// the skeleton only shows until that first load (the store is empty on the server).
+export default function DashboardGreeting({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const profile = useAuthStore((state) => state.profile);
+  if (!profile.id) return <DashboardGreetingSkeleton />;
+
   const today = formatLongDate(new Date(), profile.timezone);
 
   return (

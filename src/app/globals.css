@@ -494,6 +494,12 @@
     220ms ease-out 120ms both kb-page-fade,
     300ms ease-out 120ms both kb-page-rise;
 }
+/* Sidebar navigation: a freshly created page fades in right away (no fade-out to wait for). */
+::view-transition-new(.page-enter-first) {
+  animation:
+    220ms ease-out both kb-page-fade,
+    300ms ease-out both kb-page-rise;
+}
 @keyframes kb-page-fade {
   from {
     opacity: 0;
@@ -512,7 +518,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(.page-exit),
-  ::view-transition-new(.page-enter) {
+  ::view-transition-new(.page-enter),
+  ::view-transition-new(.page-enter-first) {
     animation: none;
   }
 }

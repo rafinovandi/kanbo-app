@@ -17,6 +17,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import usePlayOnce from "@/hooks/use-play-once";
 
 export type PeakPoint = { key: string; label: string; value: number };
 
@@ -62,6 +63,7 @@ export default function PeakLineChart({
   color?: string;
 }) {
   const gradientId = useId().replace(/:/g, "");
+  const { active, markPlayed } = usePlayOnce();
   const chartConfig = { value: { label, color } } satisfies ChartConfig;
 
   const max = Math.max(...data.map((d) => d.value), 0);
@@ -111,6 +113,8 @@ export default function PeakLineChart({
             )
           }
           activeDot={false}
+          isAnimationActive={active}
+          onAnimationEnd={markPlayed}
         />
       </LineChart>
     </ChartContainer>
