@@ -81,7 +81,7 @@ export default function ProgressRing2({
   gap?: number;
 }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const { active, markPlayed } = usePlayOnce();
+  const active = usePlayOnce();
   const dim = (key: string) => activeKey !== null && activeKey !== key;
   const chartConfig = Object.fromEntries(
     segments.map((s) => [s.key, { label: s.label, color: s.color }]),
@@ -155,7 +155,6 @@ export default function ProgressRing2({
             innerRadius={53}
             outerRadius={65}
             isAnimationActive={active}
-            onAnimationEnd={markPlayed}
             shape={(props: PieSectorShapeProps) => (
               <RoundedArc {...props} dim={dim(String(props.name))} />
             )}
