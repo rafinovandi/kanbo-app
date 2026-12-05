@@ -19,7 +19,7 @@ import DashboardStatBoxes from "./dashboard-stats";
 // With projects: stat boxes and the two cards. Without: the empty state.
 export default function DashboardContent() {
   const { data: stats, isLoading, isError } = useDashboardStats();
-  const { active, markPlayed } = usePlayOnce();
+  const active = usePlayOnce();
 
   if (isLoading) {
     return (
@@ -50,7 +50,6 @@ export default function DashboardContent() {
         variants={STAGGER_LIST}
         initial={active ? "hidden" : false}
         animate="visible"
-        onAnimationComplete={markPlayed}
         className="flex flex-col gap-6"
       >
         <motion.div variants={STAGGER_ITEM}>
