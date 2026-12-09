@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { PROJECT_TONE } from "@/constants/profile-constant";
 import { PROJECT_COLORS } from "@/constants/project-constant";
 import { DASHBOARD_STATS_KEY } from "@/hooks/use-dashboard-stats";
@@ -53,6 +54,8 @@ function CategoryForm({
   const queryClient = useQueryClient();
   const [name, setName] = useState(category?.name ?? "");
   const [color, setColor] = useState<ProjectColor>(category?.color ?? "gray");
+  const [countsAsDone, setCountsAsDone] = useState(category?.countsAsDone ?? false);
+  const lockedDone = category?.key === "done";
   const [pending, setPending] = useState(false);
 
   const takenNames = categories
@@ -72,8 +75,8 @@ function CategoryForm({
 
     setPending(true);
     const result = category
-      ? await updateCategoryAction(category.id, name, color)
-      : await createCategoryAction(projectId, name, color);
+      ? await updateCategoryAction(category.id, name, color, countsAsDone)
+      : await createCategoryAction(projectId, name, color, countsAsDone);
     setPending(false);
 
     if (result.status === "error") return void toast.error(result.message);
@@ -177,6 +180,28 @@ function CategoryForm({
             ))}
           </div>
         </fieldset>
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-0.5">
+            <label
+              htmlFor="cat-done"
+              className="text-[13px] font-medium text-kb-text-2"
+            >
+              Counts as Done
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {lockedDone
+                ? "The Done column always counts as done."
+                : "Tasks here count toward progress and never show as overdue."}
+            </span>
+          </div>
+          <Switch
+            id="cat-done"
+            checked={lockedDone || countsAsDone}
+            onCheckedChange={setCountsAsDone}
+            disabled={lockedDone}
+          />
+        </div>
       </div>
 
       <div className="flex justify-end gap-2 px-6 pb-6">

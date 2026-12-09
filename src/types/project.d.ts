@@ -60,7 +60,7 @@ export type ProjectTask = {
   title: string;
   priority: TaskPriority;
   dueDate: string | null;
-  status: { key: CategoryKey | null; name: string; color: ProjectColor };
+  status: { key: CategoryKey | null; name: string; color: ProjectColor; countsAsDone: boolean };
 };
 
 // One project section of My Tasks: the project, its members, progress and tasks.

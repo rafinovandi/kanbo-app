@@ -20,6 +20,7 @@ import {
   moveTaskInColumns,
 } from "@/lib/board";
 import { findColumnId } from "@/lib/board-drag";
+import { doneCategoryIds } from "@/lib/board-status";
 import type {
   BoardCategory,
   BoardData,
@@ -55,11 +56,7 @@ export default function BoardColumns({
   const projectId = project.id;
   const mutateBoard = useBoardMutation(projectId);
   const serverColumns = useMemo(() => {
-    const doneIds = new Set(
-      categories
-        .filter((category) => category.key === "done")
-        .map((category) => category.id),
-    );
+    const doneIds = doneCategoryIds(categories);
     return groupTasksByCategory(
       categories,
       applyBoardView(tasks, view, { meId, today, doneIds }),

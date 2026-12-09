@@ -18,7 +18,7 @@ export default function MyTasksTaskTable({
       <TableBody>
         {tasks.map((task) => {
           const priority = TASK_PRIORITY_CHIP[task.priority];
-          const done = task.status.key === "done";
+          const done = task.status.countsAsDone;
 
           return (
             <TableRow

@@ -83,10 +83,10 @@ async function sendNotifications(input: NotifyInput) {
   if (!task) return;
 
   const categoryIds = [task.category_id, input.previousCategoryId].filter((id): id is string => Boolean(id));
-  const { data: categories } = await admin.from("categories").select("id, name, key").in("id", categoryIds);
+  const { data: categories } = await admin.from("categories").select("id, name, key, counts_as_done").in("id", categoryIds);
   const category = (id?: string) => categories?.find((c) => c.id === id);
   if (input.event === "task.completed") {
-    if (category(task.category_id)?.key !== "done" || category(input.previousCategoryId)?.key === "done") return;
+    if (!category(task.category_id)?.counts_as_done || category(input.previousCategoryId)?.counts_as_done) return;
   }
 
   const flag = input.event === "task.created" ? "notify_task_created" : "notify_task_completed";

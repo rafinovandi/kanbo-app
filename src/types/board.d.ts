@@ -7,6 +7,7 @@ export type BoardCategory = {
   key: CategoryKey | null;
   name: string;
   color: ProjectColor;
+  countsAsDone: boolean;
 };
 
 export type BoardTask = {

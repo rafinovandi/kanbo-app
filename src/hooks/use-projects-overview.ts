@@ -9,7 +9,8 @@ import { fetchDashboardStats } from "./use-dashboard-stats";
 
 export const PROJECTS_OVERVIEW_KEY = ["projects-overview"];
 
-const statusRank = (task: ProjectTask) => TASK_STATUS_ORDER[task.status.key ?? "custom"];
+const statusRank = (task: ProjectTask) =>
+  task.status.countsAsDone ? TASK_STATUS_ORDER.done : TASK_STATUS_ORDER[task.status.key ?? "custom"];
 
 // Status first, then the nearest due date (tasks without one last).
 const byStatusThenDue = (a: ProjectTask, b: ProjectTask) =>
@@ -27,7 +28,7 @@ export default function useProjectsOverview(search = "") {
       const query = supabase
         .from("projects")
         .select(
-          "id, name, description, color, project_members(status, user_id, is_admin, profiles!project_members_user_id_fkey(id, name, avatar_url, avatar_bg, avatar_fg)), tasks(id, title, priority, due_date, categories!tasks_category_same_project_fk(key, name, color))",
+          "id, name, description, color, project_members(status, user_id, is_admin, profiles!project_members_user_id_fkey(id, name, avatar_url, avatar_bg, avatar_fg)), tasks(id, title, priority, due_date, categories!tasks_category_same_project_fk(key, name, color, counts_as_done))",
         )
         .order("created_at", { ascending: false });
 
@@ -59,6 +60,7 @@ export default function useProjectsOverview(search = "") {
               key: task.categories!.key,
               name: task.categories!.name,
               color: task.categories!.color as ProjectColor,
+              countsAsDone: task.categories!.counts_as_done,
             },
           }))
           .sort(byStatusThenDue);

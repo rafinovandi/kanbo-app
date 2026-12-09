@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { getProgressPercent } from "@/constants/dashboard-constant";
 import { PROJECT_TONE } from "@/constants/profile-constant";
 import useBoard from "@/hooks/use-board";
+import { doneCategoryIds, statusRows } from "@/lib/board-status";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -19,17 +20,9 @@ export default function BoardOverview({ projectId }: { projectId: string }) {
   const dim = (id: string) => activeId !== null && activeId !== id;
 
   const total = data.tasks.length;
-  const doneIds = new Set(
-    data.categories
-      .filter((category) => category.key === "done")
-      .map((category) => category.id),
-  );
+  const doneIds = doneCategoryIds(data.categories);
   const done = data.tasks.filter((task) => doneIds.has(task.categoryId)).length;
-
-  const counts = data.categories.map((category) => ({
-    category,
-    count: data.tasks.filter((task) => task.categoryId === category.id).length,
-  }));
+  const counts = statusRows(data.categories, data.tasks);
 
   return (
     <section
