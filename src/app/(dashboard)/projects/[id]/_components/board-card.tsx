@@ -63,7 +63,7 @@ export default function BoardCard({
       >
         <TaskCardFace
           task={task}
-          done={category.key === "done"}
+          done={category.countsAsDone}
           menu={
             <BoardCardMenu
               categories={categories}

@@ -33,7 +33,7 @@ function done(): CategoryActionResult {
 }
 
 // Adds a column at the end of the project's board.
-export async function createCategoryAction(projectId: string, name: string, color: string): Promise<CategoryActionResult> {
+export async function createCategoryAction(projectId: string, name: string, color: string, countsAsDone = false): Promise<CategoryActionResult> {
   const { values, errors } = validateCategory({ name, color, takenNames: [] });
   if (!UUID.test(projectId) || errors.name || errors.color) return fail(errors.name?.[0] ?? errors.color?.[0] ?? FAILED);
 
@@ -50,11 +50,17 @@ export async function createCategoryAction(projectId: string, name: string, colo
 
   const { error } = await supabase
     .from("categories")
-    .insert({ project_id: projectId, name: values.name, color: values.color, position: (last?.position ?? 0) + 1 });
+    .insert({
+      project_id: projectId,
+      name: values.name,
+      color: values.color,
+      counts_as_done: countsAsDone,
+      position: (last?.position ?? 0) + 1,
+    });
   return error ? fail(error.code === "42501" ? NOT_ALLOWED : messageFor(error)) : done();
 }
 
-export async function updateCategoryAction(categoryId: string, name: string, color: string): Promise<CategoryActionResult> {
+export async function updateCategoryAction(categoryId: string, name: string, color: string, countsAsDone: boolean): Promise<CategoryActionResult> {
   const { values, errors } = validateCategory({ name, color, takenNames: [] });
   if (!UUID.test(categoryId) || errors.name || errors.color) return fail(errors.name?.[0] ?? errors.color?.[0] ?? FAILED);
 
@@ -63,7 +69,7 @@ export async function updateCategoryAction(categoryId: string, name: string, col
 
   const { data, error } = await supabase
     .from("categories")
-    .update({ name: values.name, color: values.color })
+    .update({ name: values.name, color: values.color, counts_as_done: countsAsDone })
     .eq("id", categoryId)
     .select("id");
   if (error) return fail(messageFor(error));

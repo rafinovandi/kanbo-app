@@ -36,7 +36,7 @@ export default function useBoard(
           .maybeSingle(),
         supabase
           .from("categories")
-          .select("id, key, name, color")
+          .select("id, key, name, color, counts_as_done")
           .eq("project_id", projectId)
           .order("position")
           .order("created_at"),
@@ -58,8 +58,11 @@ export default function useBoard(
           ownerId: project.data.owner_id,
         },
         categories: categories.data.map((category) => ({
-          ...category,
+          id: category.id,
+          key: category.key,
+          name: category.name,
           color: category.color as ProjectColor,
+          countsAsDone: category.counts_as_done,
         })),
         tasks: tasks.data.map((task) => ({
           id: task.id,

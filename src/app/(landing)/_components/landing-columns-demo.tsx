@@ -21,21 +21,23 @@ type DemoColumn = BoardCategory & { count: number };
 const MAX_COLUMNS = 8;
 
 const INITIAL_COLUMNS: DemoColumn[] = [
-  { id: "todo", key: "todo", name: "To Do", color: "gray", count: 3 },
+  { id: "todo", key: "todo", name: "To Do", color: "gray", countsAsDone: false, count: 3 },
   {
     id: "progress",
     key: "progress",
     name: "In Progress",
     color: "blue",
+    countsAsDone: false,
     count: 2,
   },
-  { id: "review", key: "review", name: "Preview", color: "lilac", count: 2 },
-  { id: "done", key: "done", name: "Done", color: "green", count: 2 },
+  { id: "review", key: "review", name: "Preview", color: "lilac", countsAsDone: false, count: 2 },
+  { id: "done", key: "done", name: "Done", color: "green", countsAsDone: true, count: 2 },
   {
     id: "custom-design",
     key: null,
     name: "Design review",
     color: "pink",
+    countsAsDone: false,
     count: 4,
   },
 ];
@@ -61,7 +63,7 @@ export default function LandingColumnsDemo() {
     nextId.current += 1;
     setColumns((list) => [
       ...list,
-      { id: `custom-${nextId.current}`, key: null, name, color, count: 0 },
+      { id: `custom-${nextId.current}`, key: null, name, color, countsAsDone: false, count: 0 },
     ]);
   };
 

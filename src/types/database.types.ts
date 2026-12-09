@@ -270,6 +270,7 @@ export type Database = {
       categories: {
         Row: {
           color: Database["public"]["Enums"]["project_color"]
+          counts_as_done: boolean
           created_at: string
           id: string
           key: Database["public"]["Enums"]["category_key"] | null
@@ -280,6 +281,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           color?: Database["public"]["Enums"]["project_color"]
+          counts_as_done?: boolean
           created_at?: string
           id?: string
           key?: Database["public"]["Enums"]["category_key"] | null
@@ -289,6 +291,7 @@ export type Database = {
         }
         Update: {
           color?: Database["public"]["Enums"]["project_color"]
+          counts_as_done?: boolean
           created_at?: string
           id?: string
           key?: Database["public"]["Enums"]["category_key"] | null
