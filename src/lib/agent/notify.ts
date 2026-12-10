@@ -92,14 +92,24 @@ async function sendNotifications(input: NotifyInput) {
   const flag = input.event === "task.created" ? "notify_task_created" : "notify_task_completed";
   let linksQuery = admin
     .from("agent_links")
-    .select("id, bot_id, chat_id")
+    .select("id, bot_id, chat_id, linked_by")
     .eq("project_id", input.projectId)
     .eq("kind", "chat")
     .eq(flag, true)
     .is("revoked_at", null);
   if (input.exceptLinkId) linksQuery = linksQuery.neq("id", input.exceptLinkId);
-  const { data: links } = await linksQuery;
-  if (!links || links.length === 0) return;
+  const { data: candidateLinks } = await linksQuery;
+  if (!candidateLinks || candidateLinks.length === 0) return;
+
+  const { data: activeMembers } = await admin
+    .from("project_members")
+    .select("user_id")
+    .eq("project_id", input.projectId)
+    .eq("status", "active")
+    .in("user_id", [...new Set(candidateLinks.map((link) => link.linked_by))]);
+  const activeIds = new Set((activeMembers ?? []).map((member) => member.user_id));
+  const links = candidateLinks.filter((link) => activeIds.has(link.linked_by));
+  if (links.length === 0) return;
 
   const [{ data: project }, { data: actorProfile }, { data: assigned }] = await Promise.all([
     admin.from("projects").select("name").eq("id", input.projectId).single(),
