@@ -96,7 +96,7 @@ export async function linkChat(request: Request): Promise<ApiResult> {
         : Promise.resolve({ data: isChat ? null : { id: "" } }),
       admin
         .from("project_members")
-        .select("id")
+        .select("id, is_admin")
         .eq("project_id", used.project_id)
         .eq("user_id", used.created_by)
         .eq("status", "active")
@@ -113,14 +113,20 @@ export async function linkChat(request: Request): Promise<ApiResult> {
   const { data: existing } = isChat
     ? await admin
         .from("agent_links")
-        .select("id, project_id")
+        .select("id, project_id, linked_by")
         .eq("channel", "telegram")
         .eq("chat_id", chatId)
         .is("revoked_at", null)
     : { data: [] };
-  const replaced = (existing ?? [])
-    .filter((link) => link.project_id === used.project_id)
-    .map((link) => link.id);
+  const inProject = (existing ?? []).filter((link) => link.project_id === used.project_id);
+  if (!stillMember.is_admin && inProject.some((link) => link.linked_by !== used.created_by)) {
+    return failure(
+      409,
+      "chat_already_linked",
+      "This chat is already connected to this project by another member. Ask them to disconnect it first.",
+    );
+  }
+  const replaced = inProject.map((link) => link.id);
   if (replaced.length > 0) {
     await admin
       .from("agent_links")
