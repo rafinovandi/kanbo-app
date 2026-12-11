@@ -209,8 +209,8 @@ export default function ConnectChatDialog({
 
           <div className="flex flex-col gap-6 overflow-y-auto p-6">
             <DialogDescription>
-              Connect a Telegram chat or an MCP client like Claude Code or Codex
-              to this project.
+              Connect a Telegram chat or an MCP client like Claude Code, Codex
+              or Claude Chat to this project.
             </DialogDescription>
 
             <section className="flex flex-col gap-3">
@@ -341,7 +341,8 @@ export default function ConnectChatDialog({
                           className="text-[13px] leading-normal text-muted-foreground"
                         >
                           No Telegram bot is needed. You get one command to run
-                          in your terminal, and the MCP client is connected.
+                          in your terminal, or a URL and header to add in
+                          Claude Chat, and the MCP client is connected.
                         </motion.p>
                       )}
                       <motion.div variants={STAGGER_ITEM}>

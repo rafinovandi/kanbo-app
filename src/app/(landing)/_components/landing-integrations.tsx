@@ -32,6 +32,7 @@ type SlideState = { index: number; from: number; dir: number };
 const WORKS_WITH = [
   { name: "Claude Code", logo: "/claudecode.webp" },
   { name: "Codex", logo: "/codex.webp" },
+  { name: "Claude Chat", logo: "/claudecode.webp" },
 ];
 
 const SLIDES: Slide[] = [
@@ -49,14 +50,14 @@ const SLIDES: Slide[] = [
   },
   {
     value: "mcp",
-    tab: "Claude Code & Codex",
+    tab: "Claude & Codex",
     dotClass: "bg-kb-lilac",
     badgeIcon: <TerminalIcon size={16} />,
     badgeIconClass: "bg-kb-lilac text-white",
     badge: "MCP server",
-    title: "Manage tasks from Claude Code & Codex",
+    title: "Manage tasks from Claude & Codex",
     description:
-      "Add the Kanbo MCP server to your coding agent, then ask it to create, update, or move tasks without leaving the terminal.",
+      "Add the Kanbo MCP server to Claude Code, Codex, or Claude Chat, then ask it to create, update, or move tasks without leaving your terminal or chat.",
     extra: (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-[13px] text-muted-foreground">Works with</span>

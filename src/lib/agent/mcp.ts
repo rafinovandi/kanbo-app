@@ -9,6 +9,7 @@ import {
   type AgentLinkContext,
   type ApiResult,
 } from "@/lib/agent/http";
+import { clientNameOf } from "@/lib/agent/client-name";
 import { getContext } from "@/lib/agent/project-context";
 import {
   createTasks,
@@ -289,19 +290,13 @@ async function runTool(
 }
 
 // The MCP endpoint is stateless, so the client's name (sent once in `initialize`) is kept on the link.
-async function rememberClient(ctx: AgentLinkContext, clientInfo: unknown) {
+async function rememberClient(
+  ctx: AgentLinkContext,
+  clientInfo: unknown,
+  userAgent: string | null,
+) {
   if (ctx.kind !== "mcp") return;
-  const info =
-    typeof clientInfo === "object" && clientInfo !== null
-      ? (clientInfo as Args)
-      : {};
-  const raw =
-    typeof info.title === "string" && info.title.trim()
-      ? info.title
-      : typeof info.name === "string"
-        ? info.name
-        : "";
-  const name = raw.trim().slice(0, 64);
+  const name = clientNameOf(clientInfo, userAgent);
   if (!name || name === ctx.clientName) return;
   await ctx.admin
     .from("agent_links")
@@ -309,14 +304,18 @@ async function rememberClient(ctx: AgentLinkContext, clientInfo: unknown) {
     .eq("id", ctx.id);
 }
 
-async function handle(ctx: AgentLinkContext, message: Rpc) {
+async function handle(
+  ctx: AgentLinkContext,
+  message: Rpc,
+  userAgent: string | null,
+) {
   const { id, method, params } = message;
   const input =
     typeof params === "object" && params !== null ? (params as Args) : {};
 
   switch (method) {
     case "initialize":
-      await rememberClient(ctx, input.clientInfo);
+      await rememberClient(ctx, input.clientInfo, userAgent);
       return rpcResult(id, {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: {} },
@@ -387,5 +386,7 @@ export async function handleMcp(request: Request) {
   }
   if (message.id === undefined) return new Response(null, { status: 202 });
 
-  return Response.json(await handle(auth, message));
+  return Response.json(
+    await handle(auth, message, request.headers.get("user-agent")),
+  );
 }

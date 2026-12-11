@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
+import type { ReactNode } from "react";
 
 import CopyField from "@/components/common/copy-field";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,15 @@ const formatRemaining = (ms: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-// The one-time link code with its countdown for a Telegram group, or the single `claude mcp add` command for an MCP client.
+type McpTab = {
+  value: string;
+  name: string;
+  steps?: ReactNode[];
+  fields: { label?: string; value: string }[];
+  hint?: ReactNode;
+};
+
+// The one-time link code with its countdown for a Telegram group, or the setup for each MCP client (a CLI command, or the URL and header for Claude Chat).
 export default function LinkCodeCard({
   code,
   waiting,
@@ -32,16 +41,42 @@ export default function LinkCodeCard({
 }) {
   if (code.kind === "mcp") {
     const endpoint = `${appUrl}/api/agent/mcp`;
-    const tabs = [
+    const tabs: McpTab[] = [
       {
         value: "claude",
         name: "Claude Code",
-        command: `claude mcp add --transport http kanbo ${endpoint} --header "Authorization: Bearer ${code.value}"`,
+        fields: [
+          {
+            value: `claude mcp add --transport http kanbo ${endpoint} --header "Authorization: Bearer ${code.value}"`,
+          },
+        ],
       },
       {
         value: "codex",
         name: "Codex",
-        command: `export KANBO_TOKEN=${code.value} && codex mcp add kanbo --url ${endpoint} --bearer-token-env-var KANBO_TOKEN`,
+        fields: [
+          {
+            value: `export KANBO_TOKEN=${code.value} && codex mcp add kanbo --url ${endpoint} --bearer-token-env-var KANBO_TOKEN`,
+          },
+        ],
+        hint: "Codex reads the token from the KANBO_TOKEN variable, so also add the export line to your shell profile (for example ~/.zshrc).",
+      },
+      {
+        value: "claude-chat",
+        name: "Claude Chat",
+        steps: [
+          "In Claude, open Plugins > Add > Add custom connector.",
+          "Name it Kanbo and paste the Server URL.",
+          <>
+            Add an <code>Authorization</code> header with the value below. For
+            an API key field, leave out <code>Bearer </code>.
+          </>,
+        ],
+        fields: [
+          { label: "Server URL", value: endpoint },
+          { label: "Authorization header", value: `Bearer ${code.value}` },
+        ],
+        hint: "New command? Re-add the connector in Claude. On Team or Enterprise, your whole organization shares this token.",
       },
     ];
     return (
@@ -66,18 +101,30 @@ export default function LinkCodeCard({
                   initial="hidden"
                   animate="visible"
                 >
-                  <motion.div variants={STAGGER_ITEM}>
-                    <CopyField value={tab.command} />
-                  </motion.div>
-                  {tab.value === "codex" && (
-                    <motion.span
+                  {tab.steps && (
+                    <motion.ol
                       variants={STAGGER_ITEM}
-                      className="mt-2 block text-xs leading-normal text-muted-foreground"
+                      className="mb-3 list-decimal pl-4 text-[13px] leading-normal text-muted-foreground"
                     >
-                      Codex reads the token from the KANBO_TOKEN variable, so
-                      also add the export line to your shell profile (for
-                      example ~/.zshrc).
-                    </motion.span>
+                      {tab.steps.map((step, index) => (
+                        <li key={index}>{step}</li>
+                      ))}
+                    </motion.ol>
+                  )}
+                  <div className="flex flex-col gap-3">
+                    {tab.fields.map((field) => (
+                      <motion.div key={field.value} variants={STAGGER_ITEM}>
+                        <CopyField label={field.label} value={field.value} />
+                      </motion.div>
+                    ))}
+                  </div>
+                  {tab.hint && (
+                    <motion.div
+                      variants={STAGGER_ITEM}
+                      className="mt-2 text-xs leading-normal text-muted-foreground"
+                    >
+                      {tab.hint}
+                    </motion.div>
                   )}
                 </motion.div>
               </TabsContent>
@@ -85,8 +132,7 @@ export default function LinkCodeCard({
           </Tabs>
         </MotionConfig>
         <span className="text-xs leading-normal text-muted-foreground">
-          The token in this command is shown only once. Generating a new command
-          cancels this one if it has not been used.
+          The token is shown only once. A new command cancels it if unused.
         </span>
         <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <span
