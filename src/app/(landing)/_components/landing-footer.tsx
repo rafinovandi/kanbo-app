@@ -38,6 +38,7 @@ const GROUPS = [
       { href: "#integrations-telegram", label: "Telegram bot" },
       { href: "#integrations-mcp", label: "Claude Code (MCP)" },
       { href: "#integrations-mcp", label: "Codex (MCP)" },
+      { href: "#integrations-mcp", label: "Claude Chat (MCP)" },
     ],
   },
   {
