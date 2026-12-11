@@ -11,6 +11,7 @@ import {
 } from "@/lib/agent/http";
 import { clientNameOf } from "@/lib/agent/client-name";
 import { getContext } from "@/lib/agent/project-context";
+import { matchesProjectKey } from "@/lib/agent/project-key";
 import {
   createTasks,
   deleteTask,
@@ -347,9 +348,11 @@ async function handle(
   }
 }
 
-export async function handleMcp(request: Request) {
+export async function handleMcp(request: Request, projectKey?: string) {
   const auth = await authenticate(request);
   if (isApiResult(auth)) return reply(auth);
+  if (projectKey !== undefined && !matchesProjectKey(projectKey, auth.projectId))
+    return reply(failure(401, "unauthorized", "Invalid or revoked token."));
 
   let message: Rpc;
   const body = await readBodyText(request);

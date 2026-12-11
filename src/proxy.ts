@@ -21,7 +21,8 @@ function isRejectedPageRequest(request: NextRequest) {
 // (Accept: text/html) gets the 405 page; MCP clients never ask for HTML, so they keep the plain 405.
 function isBrowserOpeningMcpEndpoint(request: NextRequest) {
   return (
-    request.nextUrl.pathname === "/api/agent/mcp" &&
+    (request.nextUrl.pathname === "/api/agent/mcp" ||
+      request.nextUrl.pathname.startsWith("/api/agent/mcp/")) &&
     request.method !== "POST" &&
     request.headers.get("accept")?.includes("text/html") === true
   );
