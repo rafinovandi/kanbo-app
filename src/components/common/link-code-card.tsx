@@ -7,6 +7,7 @@ import CopyField from "@/components/common/copy-field";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STAGGER_ITEM, STAGGER_LIST } from "@/constants/motion-constant";
+import { mcpEndpoint } from "@/lib/agent/project-key";
 import { cn } from "@/lib/utils";
 import type { AgentLinkKind } from "@/types/agent";
 
@@ -30,6 +31,8 @@ export default function LinkCodeCard({
   remaining,
   generating,
   appUrl,
+  projectId,
+  projectName,
   onGenerate,
 }: {
   code: { value: string; kind: AgentLinkKind; botUsername: string };
@@ -37,10 +40,12 @@ export default function LinkCodeCard({
   remaining: number;
   generating: boolean;
   appUrl: string;
+  projectId: string;
+  projectName: string;
   onGenerate: () => void;
 }) {
   if (code.kind === "mcp") {
-    const endpoint = `${appUrl}/api/agent/mcp`;
+    const endpoint = mcpEndpoint(appUrl, projectId);
     const tabs: McpTab[] = [
       {
         value: "claude",
@@ -66,7 +71,7 @@ export default function LinkCodeCard({
         name: "Claude Chat",
         steps: [
           "In Claude, open Plugins > Add > Add custom connector.",
-          "Name it Kanbo and paste the Server URL.",
+          `Name it Kanbo - ${projectName} and paste the Server URL.`,
           <>
             Add an <code>Authorization</code> header with the value below. For
             an API key field, leave out <code>Bearer </code>.

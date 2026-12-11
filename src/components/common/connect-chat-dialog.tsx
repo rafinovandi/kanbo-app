@@ -268,6 +268,8 @@ export default function ConnectChatDialog({
                       remaining={remaining}
                       generating={generating}
                       appUrl={appUrl}
+                      projectId={project.id}
+                      projectName={project.name}
                       onGenerate={generate}
                     />
                   ) : (
