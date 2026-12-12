@@ -32,7 +32,7 @@ type SlideState = { index: number; from: number; dir: number };
 const WORKS_WITH = [
   { name: "Claude Code", logo: "/claudecode.webp" },
   { name: "Codex", logo: "/codex.webp" },
-  { name: "Claude Chat", logo: "/claudecode.webp" },
+  { name: "Claude Chat", logo: "/claude.webp" },
 ];
 
 const SLIDES: Slide[] = [
